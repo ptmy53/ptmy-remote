@@ -1,4 +1,7 @@
 # Android build artifacts
+android/build/
+android/receiver/build/
+android/remote/build/
 android/out.apk
 android/res.zip
 android/classes/
@@ -8,9 +11,6 @@ android/patch1.ps1
 # iOS
 *.ipa
 *.dSYM
-
-# build
-android/build/
 ios/build/
 ios/ZankKB.xcodeproj/
-
+ios/PTMYRemote.xcodeproj/

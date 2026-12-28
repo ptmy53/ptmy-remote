@@ -67,10 +67,10 @@ public class RemoteInputMethod extends InputMethodService {
         int pad = (int) (12 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);
         TextView tv = new TextView(this);
-        tv.setText("PTMY Remote klavye aktif. Telefondan yazıp Gönder'e bas.");
+        tv.setText("PTMY Remote • " + L.t(this, "text_subtitle"));
         layout.addView(tv);
         Button b = new Button(this);
-        b.setText("Bekleyen metni yapıştır");
+        b.setText(L.t(this, "send"));
         b.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { flushPending(); }
         });

@@ -28,6 +28,14 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         ITSAppUsesNonExemptEncryption: false
         UIUserInterfaceStyle: Dark
+        CFBundleLocalizations:
+          - tr
+          - en
+          - de
+          - es
+          - zh
+          - hi
+          - ru
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:

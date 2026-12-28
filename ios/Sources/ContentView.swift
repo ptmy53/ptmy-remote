@@ -87,10 +87,11 @@ final class DiscoveryModel: NSObject, ObservableObject, NetServiceBrowserDelegat
 
 struct ContentView: View {
     @AppStorage("boxHost") private var host: String = "192.168.1.7"
+    @AppStorage("appLang") private var lang: String = L10n.defaultLanguage()
     @StateObject private var discovery = DiscoveryModel()
 
     @State private var text: String = ""
-    @State private var status: String = "Hazır"
+    @State private var status: String = ""
     @State private var connected = false
     @State private var deviceName: String = ""
     @State private var showSettings = false
@@ -102,6 +103,10 @@ struct ContentView: View {
     @State private var dragMoved = false
     @State private var pulseScale: CGFloat = 0.6
     @State private var pulseOpacity: Double = 0.0
+
+    private func T(_ key: String) -> String {
+        L10n.t(key, lang)
+    }
 
     var body: some View {
         ZStack {
@@ -167,9 +172,10 @@ struct ContentView: View {
                     Circle()
                         .fill(connected ? PTMYTheme.success : PTMYTheme.warning)
                         .frame(width: 8, height: 8)
-                    Text(connected ? "Bağlı" : "Bağlan")
+                    Text(connected ? T("connected") : T("connect"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(.white)
+                        .lineLimit(1)
                     Image(systemName: "gearshape.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Color.white.opacity(0.65))
@@ -187,7 +193,7 @@ struct ContentView: View {
         if connected {
             return deviceName.isEmpty ? host : deviceName
         }
-        return "TV kumandası • bağlı değil"
+        return T("not_connected")
     }
 
     // MARK: Volume
@@ -228,13 +234,13 @@ struct ContentView: View {
 
     private var quickActions: some View {
         HStack(spacing: 14) {
-            quickAction("arrow.uturn.backward", "Geri") {
+            quickAction("arrow.uturn.backward", T("back")) {
                 sendKey("back")
             }
-            quickAction("house.fill", "Ana Ekran") {
+            quickAction("house.fill", T("home")) {
                 sendKey("home")
             }
-            quickAction("line.3.horizontal", "Menü") {
+            quickAction("line.3.horizontal", T("menu")) {
                 hideKeyboard()
                 showSettings = true
             }
@@ -255,6 +261,8 @@ struct ContentView: View {
                 Text(label)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(PTMYTheme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -266,11 +274,11 @@ struct ContentView: View {
 
     private var bottomDock: some View {
         HStack(spacing: 14) {
-            dockButton(icon: "keyboard.fill", title: "Metin", subtitle: "Yazı gönder", primary: true) {
+            dockButton(icon: "keyboard.fill", title: T("text"), subtitle: T("text_sub"), primary: true) {
                 hideKeyboard()
                 showText = true
             }
-            dockButton(icon: "hand.draw.fill", title: "Touchpad", subtitle: "Fare & tık", primary: false) {
+            dockButton(icon: "hand.draw.fill", title: T("touchpad"), subtitle: T("touchpad_sub"), primary: false) {
                 hideKeyboard()
                 showPad = true
             }
@@ -293,10 +301,12 @@ struct ContentView: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(.white)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Text(subtitle)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(Color.white.opacity(0.72))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
             }
@@ -320,7 +330,7 @@ struct ContentView: View {
     // MARK: Footer
 
     private var footer: some View {
-        Text(status)
+        Text(status.isEmpty ? T("status_ready") : status)
             .font(.system(size: 12, weight: .medium))
             .foregroundColor(connected ? PTMYTheme.muted : PTMYTheme.warning)
             .lineLimit(1)
@@ -334,7 +344,7 @@ struct ContentView: View {
             AmbientBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
-                    SheetHeader(title: "Bağlantı", subtitle: "Cihaz ve ağ ayarları") {
+                    SheetHeader(title: T("settings_title"), subtitle: T("settings_subtitle")) {
                         hideKeyboard()
                         showSettings = false
                     }
@@ -344,6 +354,7 @@ struct ContentView: View {
                         deviceList
                     }
                     manualCard
+                    languageCard
                     infoCard
                 }
                 .padding(20)
@@ -363,10 +374,10 @@ struct ContentView: View {
                     .foregroundColor(connected ? PTMYTheme.success : PTMYTheme.warning)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(connected ? "Bağlı" : "Bağlı değil")
+                Text(connected ? T("connected") : T("not_connected"))
                     .font(.system(size: 16, weight: .bold))
                     .foregroundColor(.white)
-                Text(connected ? "\(host):8765" : "Aynı Wi-Fi ağındaki cihazı seçin")
+                Text(connected ? "\(host):8765" : T("select_device_hint"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(PTMYTheme.muted)
                     .lineLimit(1)
@@ -381,6 +392,7 @@ struct ContentView: View {
         Button(action: {
             Haptics.soft()
             discovery.scan()
+            status = T("scanning")
         }) {
             HStack(spacing: 10) {
                 if discovery.scanning {
@@ -392,8 +404,9 @@ struct ContentView: View {
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .font(.system(size: 16, weight: .semibold))
                 }
-                Text(discovery.scanning ? "Taranıyor..." : "Cihazları Tara")
+                Text(discovery.scanning ? T("scanning") : T("scan"))
                     .font(.system(size: 16, weight: .bold))
+                    .lineLimit(1)
             }
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
@@ -409,7 +422,7 @@ struct ContentView: View {
 
     private var deviceList: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("BULUNAN CİHAZLAR")
+            sectionLabel(T("found_devices"))
             ForEach(discovery.devices) { device in
                 Button(action: {
                     Haptics.soft()
@@ -450,7 +463,7 @@ struct ContentView: View {
 
     private var manualCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("MANUEL ADRES")
+            sectionLabel(T("manual_address"))
             HStack(spacing: 10) {
                 TextField("192.168.1.7", text: $host)
                     .keyboardType(.numbersAndPunctuation)
@@ -467,7 +480,7 @@ struct ContentView: View {
                     deviceName = ""
                     connect()
                 }) {
-                    Text("Bağlan")
+                    Text(T("connect_btn"))
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 18)
@@ -481,12 +494,55 @@ struct ContentView: View {
         }
     }
 
+    private var languageCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "globe")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(PTMYTheme.cyan)
+                sectionLabel(T("language"))
+            }
+            VStack(spacing: 6) {
+                ForEach(L10n.codes, id: \.self) { code in
+                    Button(action: {
+                        Haptics.soft()
+                        lang = code
+                    }) {
+                        HStack(spacing: 10) {
+                            Text(L10n.name(code))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(.white)
+                            Spacer(minLength: 0)
+                            if lang == code {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .foregroundColor(PTMYTheme.teal)
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(height: 42)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                .fill(lang == code ? Color.white.opacity(0.12) : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressButtonStyle(scale: 0.98))
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(24)
+    }
+
     private var infoCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("BİLGİ")
-            infoRow("wifi", "Box ile iPhone aynı Wi-Fi ağında olmalı.")
-            infoRow("accessibility", "Box'ta PTMY Remote erişilebilirlik servisi açık olmalı.")
-            infoRow("lock.shield.fill", "Tüm veriler yalnızca yerel ağınızda kalır.")
+            sectionLabel(T("info"))
+            infoRow("wifi", T("info_wifi"))
+            infoRow("accessibility", T("info_accessibility"))
+            infoRow("lock.shield.fill", T("info_local"))
             Text(appVersionText)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(PTMYTheme.muted)
@@ -525,13 +581,13 @@ struct ContentView: View {
             AmbientBackground()
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
-                    SheetHeader(title: "Metin Gönder", subtitle: "Box'taki odaklı alana yazılır") {
+                    SheetHeader(title: T("text_title"), subtitle: T("text_subtitle")) {
                         hideKeyboard()
                         showText = false
                     }
                     ZStack(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text("Bir şeyler yazın...")
+                            Text(T("text_placeholder"))
                                 .font(.system(size: 18, weight: .regular))
                                 .foregroundColor(PTMYTheme.muted.opacity(0.75))
                                 .padding(.top, 18)
@@ -549,22 +605,22 @@ struct ContentView: View {
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
 
                     HStack(spacing: 12) {
-                        sheetButton(icon: "paperplane.fill", title: "Gönder", primary: true) {
+                        sheetButton(icon: "paperplane.fill", title: T("send"), primary: true) {
                             sendText()
                         }
-                        sheetButton(icon: "doc.on.clipboard.fill", title: "Yapıştır+Gönder", primary: false) {
+                        sheetButton(icon: "doc.on.clipboard.fill", title: T("paste_send"), primary: false) {
                             pasteAndSend()
                         }
                     }
                     HStack(spacing: 12) {
-                        sheetButton(icon: "delete.left.fill", title: "Sil", primary: false) {
+                        sheetButton(icon: "delete.left.fill", title: T("delete"), primary: false) {
                             sendKey("backspace")
                         }
-                        sheetButton(icon: "return", title: "Enter", primary: false) {
+                        sheetButton(icon: "return", title: T("enter"), primary: false) {
                             sendKey("enter")
                         }
                     }
-                    Text(status)
+                    Text(status.isEmpty ? T("status_ready") : status)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(PTMYTheme.muted)
                         .padding(.top, 4)
@@ -586,7 +642,7 @@ struct ContentView: View {
                 Text(title)
                     .font(.system(size: 16, weight: .bold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
@@ -611,7 +667,7 @@ struct ContentView: View {
         ZStack {
             AmbientBackground()
             VStack(spacing: 16) {
-                SheetHeader(title: "Touchpad", subtitle: "Sürükle: hareket • Tek dokun: tıkla") {
+                SheetHeader(title: T("touchpad"), subtitle: T("pad_hint")) {
                     showPad = false
                 }
                 ZStack {
@@ -627,7 +683,7 @@ struct ContentView: View {
                         Image(systemName: "hand.draw.fill")
                             .font(.system(size: 42, weight: .regular))
                             .foregroundColor(Color.white.opacity(0.20))
-                        Text("Sürükle ve bırak")
+                        Text(T("pad_drag"))
                             .font(.system(size: 13, weight: .medium))
                             .foregroundColor(Color.white.opacity(0.35))
                     }
@@ -685,12 +741,13 @@ struct ContentView: View {
     private var appVersionText: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "PTMY Remote sürüm \(version) (\(build))"
+        return "\(T("version")): \(version) (\(build))"
     }
 
     // MARK: Lifecycle / network
 
     private func setup() {
+        status = T("status_ready")
         discovery.onFound = { device in
             DispatchQueue.main.async {
                 if !self.connected && !self.didAutoConnect {
@@ -737,28 +794,28 @@ struct ContentView: View {
             base = URL(string: "http://\(value):8765")
         }
         guard let health = base?.appendingPathComponent("health") else {
-            status = "Geçersiz adres"
+            status = T("invalid_addr")
             connected = false
             return
         }
-        status = "Bağlanıyor..."
+        status = T("connecting")
         var request = URLRequest(url: health)
         request.timeoutInterval = 3
         request.cachePolicy = .reloadIgnoringLocalCacheData
         URLSession.shared.dataTask(with: request) { _, response, error in
             DispatchQueue.main.async {
-                if let error = error {
-                    self.status = "Bağlanamadı: \(error.localizedDescription)"
+                if error != nil {
+                    self.status = self.T("cannot_connect")
                     self.connected = false
                     return
                 }
                 let code = (response as? HTTPURLResponse)?.statusCode ?? 0
                 if code == 200 {
-                    self.status = "Bağlandı"
+                    self.status = self.T("connected_ok")
                     self.connected = true
                     Haptics.success()
                 } else {
-                    self.status = "Yanıt: \(code)"
+                    self.status = self.T("response") + ": \(code)"
                     self.connected = false
                 }
             }
@@ -768,20 +825,20 @@ struct ContentView: View {
     private func sendText() {
         hideKeyboard()
         guard let base = baseURL() else {
-            status = "Önce bağlanın"
+            status = T("need_connect")
             return
         }
         var request = URLRequest(url: base.appendingPathComponent("send"))
         request.httpMethod = "POST"
         request.httpBody = text.data(using: .utf8)
         request.timeoutInterval = 4
-        status = "Gönderiliyor..."
+        status = T("sending")
         URLSession.shared.dataTask(with: request) { _, _, error in
             DispatchQueue.main.async {
-                if let error = error {
-                    self.status = "Hata: \(error.localizedDescription)"
+                if error != nil {
+                    self.status = self.T("error")
                 } else {
-                    self.status = "Gönderildi"
+                    self.status = self.T("sent")
                     Haptics.success()
                 }
             }
@@ -791,7 +848,7 @@ struct ContentView: View {
     private func pasteAndSend() {
         let value = UIPasteboard.general.string ?? ""
         if value.isEmpty {
-            status = "Pano boş"
+            status = T("paste_empty")
             return
         }
         text = value
@@ -801,7 +858,7 @@ struct ContentView: View {
     private func sendKey(_ key: String) {
         hideKeyboard()
         guard let base = baseURL() else {
-            status = "Önce bağlanın"
+            status = T("need_connect")
             return
         }
         var request = URLRequest(url: base.appendingPathComponent("key"))
@@ -810,10 +867,10 @@ struct ContentView: View {
         request.timeoutInterval = 4
         URLSession.shared.dataTask(with: request) { _, _, error in
             DispatchQueue.main.async {
-                if let error = error {
-                    self.status = "Hata: \(error.localizedDescription)"
+                if error != nil {
+                    self.status = self.T("error")
                 } else {
-                    self.status = "Tuş: \(key)"
+                    self.status = self.T("key_prefix") + ": \(key)"
                 }
             }
         }.resume()
@@ -834,7 +891,7 @@ struct ContentView: View {
         URLSession.shared.dataTask(with: request) { _, _, _ in }.resume()
         if click {
             Haptics.tap()
-            status = "Tık"
+            status = T("tap")
         }
     }
 }
@@ -865,44 +922,44 @@ struct DPadView: View {
                 .blur(radius: 10)
                 .padding(size * 0.10)
 
-            arrowButton("chevron.up", key: "up", size: arrow)
+            arrowButton("chevron.up", key: "up", buttonSize: arrow)
                 .offset(y: -(size * 0.325))
-            arrowButton("chevron.down", key: "down", size: arrow)
+            arrowButton("chevron.down", key: "down", buttonSize: arrow)
                 .offset(y: size * 0.325)
-            arrowButton("chevron.left", key: "left", size: arrow)
+            arrowButton("chevron.left", key: "left", buttonSize: arrow)
                 .offset(x: -(size * 0.325))
-            arrowButton("chevron.right", key: "right", size: arrow)
+            arrowButton("chevron.right", key: "right", buttonSize: arrow)
                 .offset(x: size * 0.325)
 
-            okButton(size: ok)
+            okButton(buttonSize: ok)
         }
         .frame(width: size, height: size)
     }
 
-    private func arrowButton(_ icon: String, key: String, size: CGFloat) -> some View {
+    private func arrowButton(_ icon: String, key: String, buttonSize: CGFloat) -> some View {
         Button(action: {
             Haptics.tap()
             onKey(key)
         }) {
             Image(systemName: icon)
-                .font(.system(size: size * 0.40, weight: .bold))
+                .font(.system(size: buttonSize * 0.40, weight: .bold))
                 .foregroundColor(.white)
-                .frame(width: size, height: size)
+                .frame(width: buttonSize, height: buttonSize)
                 .contentShape(Circle())
         }
         .buttonStyle(PressButtonStyle())
         .glassCircle()
     }
 
-    private func okButton(size: CGFloat) -> some View {
+    private func okButton(buttonSize: CGFloat) -> some View {
         Button(action: {
             Haptics.tap()
             onKey("ok")
         }) {
             Text("OK")
-                .font(.system(size: size * 0.25, weight: .heavy, design: .rounded))
+                .font(.system(size: buttonSize * 0.25, weight: .heavy, design: .rounded))
                 .foregroundColor(.white)
-                .frame(width: size, height: size)
+                .frame(width: buttonSize, height: buttonSize)
                 .background(Circle().fill(PTMYTheme.okGradient))
                 .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
                 .shadow(color: PTMYTheme.teal.opacity(0.55), radius: 18, x: 0, y: 8)

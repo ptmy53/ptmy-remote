@@ -1,14 +1,15 @@
 package com.ptmy.remote;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -32,21 +33,37 @@ public class MainActivity extends Activity {
     private TextView statusKeyboard;
     private TextView statusAddress;
     private TextView statusBadge;
+    private TextView titleView;
+    private TextView subtitleView;
+    private TextView cardTitleView;
+    private TextView hintView;
+    private TextView accLabel;
+    private TextView kbLabel;
+    private TextView badge;
     private GradientDrawable badgeBg;
+    private Button accBtn;
+    private Button kbBtn;
+    private Button copyBtn;
+    private TextView stepsView;
+    private TextView stepsTitle;
+    private TextView versionView;
+    private TextView languageBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.parseColor("#0B0D18"));
         getWindow().setNavigationBarColor(Color.parseColor("#0B0D18"));
+        buildUi();
+    }
 
+    private void buildUi() {
         int pad = dp(20);
-        float d = getResources().getDisplayMetrics().density;
 
         ScrollView scroll = new ScrollView(this);
         GradientDrawable bg = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.parseColor("#0B0D18"), Color.parseColor("#131A36"), Color.parseColor("#0D1124")});
+                new int[]{Color.parseColor("#071225"), Color.parseColor("#0B3A46"), Color.parseColor("#062B2A")});
         scroll.setBackground(bg);
 
         LinearLayout root = new LinearLayout(this);
@@ -62,7 +79,7 @@ public class MainActivity extends Activity {
         TextView mark = new TextView(this);
         mark.setText("◉");
         mark.setTextSize(30);
-        mark.setTextColor(Color.parseColor("#60A5FA"));
+        mark.setTextColor(Color.parseColor("#5EEAD4"));
         brandRow.addView(mark);
 
         LinearLayout titleWrap = new LinearLayout(this);
@@ -71,31 +88,27 @@ public class MainActivity extends Activity {
         twLp.leftMargin = dp(10);
         titleWrap.setLayoutParams(twLp);
 
-        TextView title = new TextView(this);
-        title.setText("PTMY Remote");
-        title.setTextSize(28);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(Color.WHITE);
-        titleWrap.addView(title);
+        titleView = new TextView(this);
+        titleView.setTextSize(26);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTextColor(Color.WHITE);
+        titleWrap.addView(titleView);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("Android TV / Box köprüsü");
-        subtitle.setTextSize(13);
-        subtitle.setTextColor(Color.parseColor("#8B93B0"));
-        titleWrap.addView(subtitle);
+        subtitleView = new TextView(this);
+        subtitleView.setTextSize(13);
+        subtitleView.setTextColor(Color.parseColor("#8FA3B8"));
+        titleWrap.addView(subtitleView);
         brandRow.addView(titleWrap);
 
-        statusBadge = new TextView(this);
-        statusBadge.setText("HAZIR");
-        statusBadge.setTextSize(11);
-        statusBadge.setTypeface(Typeface.DEFAULT_BOLD);
-        statusBadge.setTextColor(Color.parseColor("#A7F3D0"));
-        statusBadge.setPadding(dp(10), dp(6), dp(10), dp(6));
+        badge = new TextView(this);
+        badge.setTextSize(11);
+        badge.setTypeface(Typeface.DEFAULT_BOLD);
+        badge.setPadding(dp(10), dp(6), dp(10), dp(6));
         badgeBg = new GradientDrawable();
         badgeBg.setCornerRadius(dp(20));
         badgeBg.setColor(Color.parseColor("#1F10B981"));
-        statusBadge.setBackground(badgeBg);
-        brandRow.addView(statusBadge);
+        badge.setBackground(badgeBg);
+        brandRow.addView(badge);
         root.addView(brandRow);
 
         // Status card
@@ -107,11 +120,10 @@ public class MainActivity extends Activity {
         cardLp.topMargin = dp(22);
         card.setLayoutParams(cardLp);
 
-        TextView cardTitle = new TextView(this);
-        cardTitle.setText("Cihaz durumu");
-        cardTitle.setTextSize(13);
-        cardTitle.setTextColor(Color.parseColor("#8B93B0"));
-        card.addView(cardTitle);
+        cardTitleView = new TextView(this);
+        cardTitleView.setTextSize(13);
+        cardTitleView.setTextColor(Color.parseColor("#8FA3B8"));
+        card.addView(cardTitleView);
 
         statusAddress = new TextView(this);
         statusAddress.setTextSize(22);
@@ -120,11 +132,10 @@ public class MainActivity extends Activity {
         statusAddress.setPadding(0, dp(8), 0, dp(4));
         card.addView(statusAddress);
 
-        TextView hint = new TextView(this);
-        hint.setText("Telefondaki PTMY Remote uygulamasına bu adresi girin veya otomatik tarayın.");
-        hint.setTextSize(13);
-        hint.setTextColor(Color.parseColor("#9CA3AF"));
-        card.addView(hint);
+        hintView = new TextView(this);
+        hintView.setTextSize(13);
+        hintView.setTextColor(Color.parseColor("#9CA3AF"));
+        card.addView(hintView);
 
         View divider = new View(this);
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
@@ -134,13 +145,16 @@ public class MainActivity extends Activity {
         divider.setBackgroundColor(Color.parseColor("#1FFFFFFF"));
         card.addView(divider);
 
-        statusAccessibility = addRow(card, "Erişilebilirlik servisi", false);
-        statusKeyboard = addRow(card, "PTMY Remote klavye", true);
+        TextView[] accRow = addRow(card);
+        accLabel = accRow[0];
+        statusAccessibility = accRow[1];
+        TextView[] kbRow = addRow(card);
+        kbLabel = kbRow[0];
+        statusKeyboard = kbRow[1];
         root.addView(card);
 
         // Actions
-        Button accBtn = new Button(this);
-        accBtn.setText("Erişilebilirlik ayarlarını aç");
+        accBtn = new Button(this);
         accBtn.setAllCaps(false);
         accBtn.setTextSize(16);
         accBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -156,8 +170,7 @@ public class MainActivity extends Activity {
         });
         root.addView(accBtn);
 
-        Button kbBtn = new Button(this);
-        kbBtn.setText("Klavye ayarlarını aç");
+        kbBtn = new Button(this);
         kbBtn.setAllCaps(false);
         kbBtn.setTextSize(16);
         kbBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -173,11 +186,10 @@ public class MainActivity extends Activity {
         });
         root.addView(kbBtn);
 
-        Button copyBtn = new Button(this);
-        copyBtn.setText("Adresi kopyala");
+        copyBtn = new Button(this);
         copyBtn.setAllCaps(false);
         copyBtn.setTextSize(15);
-        copyBtn.setTextColor(Color.parseColor("#C7D2FE"));
+        copyBtn.setTextColor(Color.parseColor("#A7F3D0"));
         copyBtn.setBackground(secondaryButton());
         LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
         cpLp.topMargin = dp(12);
@@ -188,47 +200,95 @@ public class MainActivity extends Activity {
                 try {
                     ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("ptmyremote", addr));
-                    Toast.makeText(MainActivity.this, "Kopyalandı: " + addr, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, L.t(MainActivity.this, "copied") + ": " + addr, Toast.LENGTH_SHORT).show();
                 } catch (Throwable ignored) {}
             }
         });
         root.addView(copyBtn);
 
-        // Steps
-        TextView steps = new TextView(this);
-        steps.setText("Nasıl kullanılır?\n\n"
-                + "1. Bu ekranda erişilebilirlik servisini açın.\n"
-                + "2. Klavye olarak PTMY Remote'u seçin (metin yazmak için).\n"
-                + "3. Box ve iPhone aynı Wi-Fi ağında olsun.\n"
-                + "4. iPhone'da PTMY Remote uygulamasını açın; cihazı tarayın ya da yukarıdaki adresi girin.\n\n"
-                + "Tüm veriler yalnızca yerel ağınızda kalır; internete hiçbir şey gönderilmez.");
-        steps.setTextSize(14);
-        steps.setTextColor(Color.parseColor("#9CA3AF"));
-        steps.setLineSpacing(dp(4), 1f);
-        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        stLp.topMargin = dp(24);
-        steps.setLayoutParams(stLp);
-        root.addView(steps);
+        languageBtn = new Button(this);
+        languageBtn.setAllCaps(false);
+        languageBtn.setTextSize(15);
+        languageBtn.setTextColor(Color.parseColor("#E5E7EB"));
+        languageBtn.setBackground(secondaryButton());
+        LinearLayout.LayoutParams lgLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        lgLp.topMargin = dp(12);
+        languageBtn.setLayoutParams(lgLp);
+        languageBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showLanguageDialog(); }
+        });
+        root.addView(languageBtn);
 
-        TextView version = new TextView(this);
-        version.setTextSize(12);
-        version.setTextColor(Color.parseColor("#6B7280"));
-        version.setGravity(Gravity.CENTER);
+        // Steps
+        stepsTitle = new TextView(this);
+        stepsTitle.setTextSize(16);
+        stepsTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        stepsTitle.setTextColor(Color.WHITE);
+        LinearLayout.LayoutParams stTitleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stTitleLp.topMargin = dp(24);
+        stepsTitle.setLayoutParams(stTitleLp);
+        root.addView(stepsTitle);
+
+        stepsView = new TextView(this);
+        stepsView.setTextSize(14);
+        stepsView.setTextColor(Color.parseColor("#9CA3AF"));
+        stepsView.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stLp.topMargin = dp(6);
+        stepsView.setLayoutParams(stLp);
+        root.addView(stepsView);
+
+        versionView = new TextView(this);
+        versionView.setTextSize(12);
+        versionView.setTextColor(Color.parseColor("#6B7280"));
+        versionView.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         vLp.topMargin = dp(28);
-        version.setLayoutParams(vLp);
-        try {
-            String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            version.setText("PTMY Remote " + vn + " • Yerel ağ köprüsü");
-        } catch (Exception e) {
-            version.setText("PTMY Remote");
-        }
-        root.addView(version);
+        versionView.setLayoutParams(vLp);
+        root.addView(versionView);
 
+        applyLanguage();
         setContentView(scroll);
     }
 
-    private TextView addRow(LinearLayout parent, String label, boolean beforeLast) {
+    private void applyLanguage() {
+        titleView.setText(L.t(this, "app_name"));
+        subtitleView.setText(L.t(this, "receiver_tagline"));
+        cardTitleView.setText(L.t(this, "device_status"));
+        hintView.setText(L.t(this, "status_hint"));
+        accLabel.setText(L.t(this, "accessibility_service"));
+        kbLabel.setText(L.t(this, "remote_keyboard"));
+        accBtn.setText(L.t(this, "open_accessibility"));
+        kbBtn.setText(L.t(this, "open_keyboard"));
+        copyBtn.setText(L.t(this, "copy_address"));
+        languageBtn.setText(L.t(this, "language") + ": " + L.name(L.getLanguage(this)));
+        stepsTitle.setText(L.t(this, "howto_title"));
+        stepsView.setText(L.t(this, "howto_body"));
+        try {
+            String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            versionView.setText(String.format(L.t(this, "footer"), vn));
+        } catch (Exception e) {
+            versionView.setText("PTMY Remote");
+        }
+        refreshStatus();
+    }
+
+    private void showLanguageDialog() {
+        final String[] codes = L.CODES;
+        String[] labels = new String[codes.length];
+        for (int i = 0; i < codes.length; i++) labels[i] = L.name(codes[i]);
+        new AlertDialog.Builder(this)
+                .setTitle(L.t(this, "language_title"))
+                .setItems(labels, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface dialog, int which) {
+                        L.setLanguage(MainActivity.this, codes[which]);
+                        applyLanguage();
+                    }
+                })
+                .show();
+    }
+
+    private TextView[] addRow(LinearLayout card) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -236,20 +296,19 @@ public class MainActivity extends Activity {
         rLp.topMargin = dp(10);
         row.setLayoutParams(rLp);
 
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextSize(15);
-        tv.setTextColor(Color.parseColor("#D1D5DB"));
-        tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(tv);
+        TextView label = new TextView(this);
+        label.setTextSize(15);
+        label.setTextColor(Color.parseColor("#D1D5DB"));
+        label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView value = new TextView(this);
         value.setTextSize(14);
         value.setTypeface(Typeface.DEFAULT_BOLD);
-        row.addView(value);
 
-        parent.addView(row);
-        return value;
+        row.addView(label);
+        row.addView(value);
+        card.addView(row);
+        return new TextView[]{label, value};
     }
 
     @Override
@@ -263,19 +322,19 @@ public class MainActivity extends Activity {
         statusAddress.setText(ip + ":" + RemoteService.HTTP_PORT);
 
         boolean acc = isAccessibilityEnabled();
-        statusAccessibility.setText(acc ? "Açık" : "Kapalı");
+        statusAccessibility.setText(acc ? L.t(this, "state_on") : L.t(this, "state_off"));
         statusAccessibility.setTextColor(acc ? Color.parseColor("#34D399") : Color.parseColor("#FBBF24"));
 
         boolean kb = isKeyboardEnabled();
-        statusKeyboard.setText(kb ? "Hazır" : "Seçilmedi");
+        statusKeyboard.setText(kb ? L.t(this, "state_ready") : L.t(this, "state_not_selected"));
         statusKeyboard.setTextColor(kb ? Color.parseColor("#34D399") : Color.parseColor("#FBBF24"));
 
         boolean ready = acc && kb;
-        statusBadge.setText(ready ? "HAZIR" : "AYAR GEREK");
+        badge.setText(ready ? L.t(this, "badge_ready") : L.t(this, "badge_setup"));
         if (badgeBg != null) {
             badgeBg.setColor(ready ? Color.parseColor("#1F10B981") : Color.parseColor("#26F59E0B"));
         }
-        statusBadge.setTextColor(ready ? Color.parseColor("#A7F3D0") : Color.parseColor("#FDE68A"));
+        badge.setTextColor(ready ? Color.parseColor("#A7F3D0") : Color.parseColor("#FDE68A"));
     }
 
     private boolean isAccessibilityEnabled() {
@@ -311,7 +370,7 @@ public class MainActivity extends Activity {
 
     private GradientDrawable primaryButton() {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.parseColor("#4F46E5"), Color.parseColor("#2563EB")});
+                new int[]{Color.parseColor("#0EA5A4"), Color.parseColor("#10B981")});
         g.setCornerRadius(dp(27));
         return g;
     }

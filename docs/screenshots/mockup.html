@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PTMY Remote — UI</title>
+<style>
+  :root{
+    --bg1:#090e17; --bg2:#13172e; --bg3:#0b1626;
+    --muted:#99a8bd; --cyan:#22d3ee; --teal:#0db89e; --blue:#1a80f5; --green:#34d399; --amber:#fbbf24;
+    --card:rgba(255,255,255,.07); --stroke:rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  html,body{width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;color:#fff}
+  body{
+    background:
+      radial-gradient(420px 420px at 12% -6%,rgba(34,211,238,.30),transparent 70%),
+      radial-gradient(460px 460px at 100% 108%,rgba(16,185,129,.30),transparent 70%),
+      radial-gradient(360px 360px at 88% 42%,rgba(26,128,245,.20),transparent 70%),
+      linear-gradient(175deg,var(--bg1) 0%,var(--bg2) 48%,var(--bg3) 100%);
+    width:390px;height:844px;position:relative;
+  }
+  .safe{position:absolute;inset:0;padding:54px 20px 26px;display:flex;flex-direction:column;align-items:center}
+  .glass{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.045));border:1px solid var(--stroke);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .pill{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.045));border:1px solid var(--stroke)}
+  .header{width:100%;display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#1a80f5,#0db89e);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(13,184,158,.45)}
+  .title{font-size:21px;font-weight:800;letter-spacing:-.02em}
+  .sub{font-size:12px;color:var(--muted);font-weight:500;margin-top:1px}
+  .status{margin-left:auto;height:38px;border-radius:19px;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(52,211,153,.8)}
+  .spacer{flex:1}
+  /* D-Pad */
+  .dpad{width:312px;height:312px;border-radius:50%;position:relative;background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.035));border:1px solid var(--stroke);box-shadow:0 24px 50px rgba(0,0,0,.45)}
+  .dpad:before{content:"";position:absolute;inset:22%;border-radius:50%;border:14px solid rgba(34,211,238,.10);filter:blur(4px)}
+  .arrow{position:absolute;width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--stroke)}
+  .arrow.up{top:10px;left:50%;transform:translateX(-50%)}
+  .arrow.down{bottom:10px;left:50%;transform:translateX(-50%)}
+  .arrow.left{left:10px;top:50%;transform:translateY(-50%)}
+  .arrow.right{right:10px;top:50%;transform:translateY(-50%)}
+  .ok{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:112px;height:112px;border-radius:50%;background:linear-gradient(135deg,#67e8f9,#10b981);border:1px solid rgba(255,255,255,.38);display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:800;letter-spacing:.01em;box-shadow:0 16px 34px rgba(13,184,158,.55)}
+  /* volume */
+  .rocker{width:272px;height:58px;border-radius:29px;display:flex;align-items:center;overflow:hidden}
+  .rocker .rb{flex:1;height:100%;display:flex;align-items:center;justify-content:center}
+  .rocker .div{width:1px;height:24px;background:rgba(255,255,255,.14)}
+  /* quick actions */
+  .quick{width:100%;display:flex;gap:14px}
+  .qa{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .qa .circle{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid var(--stroke)}
+  .qa .lbl{font-size:12px;color:var(--muted);font-weight:500}
+  /* dock */
+  .dock{width:100%;display:flex;gap:14px}
+  .dockbtn{flex:1;height:76px;border-radius:24px;display:flex;align-items:center;gap:10px;padding:0 13px}
+  .dockbtn .ic{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .dockbtn .t{font-size:15px;font-weight:700;white-space:nowrap}
+  .dockbtn .s{font-size:11px;color:rgba(255,255,255,.72);font-weight:500;margin-top:1px;white-space:nowrap}
+  .primary{background:linear-gradient(135deg,#1a80f5,#0db89e);border:1px solid rgba(255,255,255,.25);box-shadow:0 14px 30px rgba(13,184,158,.45)}
+  .footer{font-size:12px;color:var(--muted);margin-top:8px;font-weight:500}
+  /* text & pad sheets */
+  .sheet{width:100%;flex:1;display:flex;flex-direction:column}
+  .sheetHead{display:flex;align-items:flex-start;gap:12px}
+  .sheetTitle{font-size:28px;font-weight:800;letter-spacing:-.02em}
+  .sheetSub{font-size:13px;color:var(--muted);font-weight:500;margin-top:3px}
+  .close{margin-left:auto;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid var(--stroke)}
+  .editor{width:100%;height:170px;border-radius:22px;padding:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:18px;line-height:1.45;color:#fff}
+  .editor .ph{color:rgba(153,168,189,.75)}
+  .btnrow{display:flex;gap:12px;width:100%}
+  .bigbtn{flex:1;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}
+  .ghost{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12)}
+  .touch{flex:1;width:100%;border-radius:28px;background:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid var(--stroke);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative}
+  .touch .hint{font-size:13px;color:rgba(255,255,255,.35);font-weight:500}
+  .ripple{position:absolute;width:72px;height:72px;border-radius:50%;border:2px solid rgba(34,211,238,.8);transform:scale(1.5);opacity:.6}
+  /* settings */
+  .section{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+  .card{width:100%;border-radius:24px;padding:16px}
+  .row{display:flex;align-items:center;gap:12px}
+  .connIcon{width:46px;height:46px;border-radius:50%;background:rgba(52,211,153,.18);display:flex;align-items:center;justify-content:center}
+  .scan{width:100%;height:54px;border-radius:27px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700}
+  .device{width:100%;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);padding:14px;display:flex;align-items:center;gap:12px}
+  .langrow{height:42px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px;font-weight:600}
+  .langrow.sel{background:rgba(255,255,255,.12)}
+  .manual{display:flex;gap:10px;width:100%}
+  .input{flex:1;height:50px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;padding:0 14px;font-size:16px;font-weight:500;color:#fff}
+  .btnSmall{height:50px;border-radius:16px;padding:0 18px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+  svg{display:block}
+</style>
+</head>
+<body>
+<script>
+const ICONS = {
+  dpad: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" stroke-opacity=".9"/><path d="M12 7.5l2.4 3h-4.8z" fill="#fff" stroke="none"/><path d="M12 16.5l2.4-3h-4.8z" fill="#fff" stroke="none"/><path d="M7.5 12l3-2.4v4.8z" fill="#fff" stroke="none"/><path d="M16.5 12l-3-2.4v4.8z" fill="#fff" stroke="none"/></svg>',
+  chevUp: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14.5l6-6 6 6"/></svg>',
+  chevDown: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>',
+  chevLeft: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg>',
+  chevRight: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg>',
+  volDown: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>',
+  volMute: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>',
+  volUp: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
+  back: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4.5 12H15a5 5 0 015 5v1"/></svg>',
+  home: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>',
+  menu: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="6" width="18" height="2" rx="1"/><rect x="3" y="11" width="18" height="2" rx="1"/><rect x="3" y="16" width="18" height="2" rx="1"/></svg>',
+  gear: '<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(255,255,255,.7)"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
+  keyboard: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zM11 8h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zM7 13H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>',
+  touchpad: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zM18.84 15.87l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13V7.5c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.02-.24-.02-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.43 1.06.43h6.5c.75 0 1.38-.55 1.49-1.29l.88-5.63c.01-.08.02-.15.02-.23 0-.62-.38-1.15-.92-1.38z"/></svg>',
+  xmark: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  send: '<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
+  paste: '<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></svg>',
+  del: '<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M22 3h-7c-.69 0-1.23.35-1.59.88L9 12l4.41 8.12c.36.53.9.88 1.59.88h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4 11.59L16.41 16 14 13.59 11.59 16 10 14.59 12.41 12 10 9.41 11.59 8 14 10.41 16.41 8 18 9.41 15.59 12 18 14.59z"/></svg>',
+  enter: '<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7z"/></svg>',
+  wifi: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#34d399"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>',
+  scan: '<svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M12 4C7.31 4 3.07 5.5.69 7.72L3.53 10.56C5.32 8.93 8.46 7.77 12 7.77s6.68 1.16 8.47 2.79l2.84-2.84C20.93 5.5 16.69 4 12 4zm0 4c-3.54 0-6.68 1.16-8.47 2.79L6.37 13.63C7.46 12.64 9.6 11.77 12 11.77s4.54.87 5.63 1.86l2.84-2.84C18.68 9.16 15.54 8 12 8zm0 4c-2.4 0-4.54.87-5.63 1.86L12 20l5.63-6.14C16.54 12.87 14.4 12 12 12z"/></svg>',
+  tv: '<svg width="17" height="17" viewBox="0 0 24 24" fill="#22d3ee"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>',
+  globe: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#22d3ee"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.91 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zm2.34-5.96H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>',
+  check: '<svg width="19" height="19" viewBox="0 0 24 24" fill="#0db89e"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>'
+};
+
+function header(){
+  return `<div class="header">
+    <div class="logo">${ICONS.dpad}</div>
+    <div><div class="title">PTMY Remote</div><div class="sub">PTMY Remote MIBOX3</div></div>
+    <div class="status pill"><span class="dot"></span><span>Bağlı</span>${ICONS.gear}</div>
+  </div>`;
+}
+
+const screens = {
+  main: () => `
+    <div class="safe">
+      ${header()}
+      <div class="spacer"></div>
+      <div class="dpad">
+        <div class="arrow up">${ICONS.chevUp}</div>
+        <div class="arrow down">${ICONS.chevDown}</div>
+        <div class="arrow left">${ICONS.chevLeft}</div>
+        <div class="arrow right">${ICONS.chevRight}</div>
+        <div class="ok">OK</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="rocker glass">
+        <div class="rb">${ICONS.volDown}</div><div class="div"></div>
+        <div class="rb">${ICONS.volMute}</div><div class="div"></div>
+        <div class="rb">${ICONS.volUp}</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="quick">
+        <div class="qa"><div class="circle">${ICONS.back}</div><div class="lbl">Geri</div></div>
+        <div class="qa"><div class="circle">${ICONS.home}</div><div class="lbl">Ana Ekran</div></div>
+        <div class="qa"><div class="circle">${ICONS.menu}</div><div class="lbl">Menü</div></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="dock">
+        <div class="dockbtn primary"><div class="ic">${ICONS.keyboard}</div><div><div class="t">Metin</div><div class="s">Yazı gönder</div></div></div>
+        <div class="dockbtn glass"><div class="ic">${ICONS.touchpad}</div><div><div class="t">Touchpad</div><div class="s">Fare &amp; tık</div></div></div>
+      </div>
+      <div class="footer">Hazır</div>
+    </div>`,
+  text: () => `
+    <div class="safe">
+      <div class="sheet">
+        <div class="sheetHead">
+          <div><div class="sheetTitle">Metin Gönder</div><div class="sheetSub">Box'taki odaklı alana yazılır</div></div>
+          <div class="close">${ICONS.xmark}</div>
+        </div>
+        <div style="height:18px"></div>
+        <div class="editor"><span class="ph">Bir şeyler yazın...</span></div>
+        <div style="height:16px"></div>
+        <div class="btnrow">
+          <div class="bigbtn primary">${ICONS.send} Gönder</div>
+          <div class="bigbtn ghost">${ICONS.paste} Yapıştır+Gönder</div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="btnrow">
+          <div class="bigbtn ghost">${ICONS.del} Sil</div>
+          <div class="bigbtn ghost">${ICONS.enter} Enter</div>
+        </div>
+        <div style="height:18px"></div>
+        <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:500">Hazır</div>
+      </div>
+    </div>`,
+  touchpad: () => `
+    <div class="safe">
+      <div class="sheet">
+        <div class="sheetHead">
+          <div><div class="sheetTitle">Touchpad</div><div class="sheetSub">Sürükle: hareket • Tek dokun: tıkla</div></div>
+          <div class="close">${ICONS.xmark}</div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="touch">
+          <div style="opacity:.22">${ICONS.touchpad.replace('width="20" height="20"','width="44" height="44"')}</div>
+          <div class="hint">Sürükle ve bırak</div>
+          <div class="ripple"></div>
+        </div>
+      </div>
+    </div>`,
+  settings: () => `
+    <div class="safe" style="padding-bottom:20px">
+      <div class="sheet">
+        <div class="sheetHead">
+          <div><div class="sheetTitle">Bağlantı</div><div class="sheetSub">Cihaz ve ağ ayarları</div></div>
+          <div class="close">${ICONS.xmark}</div>
+        </div>
+        <div style="height:14px"></div>
+        <div class="card glass" style="display:flex;align-items:center;gap:12px">
+          <div class="connIcon">${ICONS.wifi}</div>
+          <div><div style="font-size:16px;font-weight:700">Bağlı</div><div style="font-size:12px;color:var(--muted);font-weight:500">192.168.1.9:8765</div></div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="scan primary">${ICONS.scan} Cihazları Tara</div>
+        <div style="height:14px"></div>
+        <div class="section">BULUNAN CİHAZLAR</div>
+        <div style="height:8px"></div>
+        <div class="device">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center">${ICONS.tv}</div>
+          <div style="flex:1"><div style="font-size:15px;font-weight:600">PTMY Remote MIBOX3</div><div style="font-size:12px;color:var(--muted)">192.168.1.9</div></div>
+          <div style="color:var(--muted)">›</div>
+        </div>
+        <div style="height:14px"></div>
+        <div class="section">MANUEL ADRES</div>
+        <div style="height:8px"></div>
+        <div class="manual">
+          <div class="input">192.168.1.9</div>
+          <div class="btnSmall primary">Bağlan</div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="card glass" style="padding:12px 14px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">${ICONS.globe}<span class="section">DİL</span></div>
+          <div class="langrow sel"><span>Türkçe</span>${ICONS.check}</div>
+          <div class="langrow"><span>English</span></div>
+          <div class="langrow"><span>Deutsch</span></div>
+          <div class="langrow"><span>Español</span></div>
+          <div class="langrow"><span>中文</span></div>
+          <div class="langrow"><span>हिन्दी</span></div>
+          <div class="langrow"><span>Русский</span></div>
+        </div>
+        <div style="height:10px"></div>
+        <div style="font-size:12px;color:var(--muted);font-weight:500">Sürüm: 1.8 (18)</div>
+      </div>
+    </div>`
+};
+const which = new URLSearchParams(location.search).get('screen') || 'main';
+document.body.innerHTML = screens[which] ? screens[which]() : screens.main();
+</script>
+</body>
+</html>

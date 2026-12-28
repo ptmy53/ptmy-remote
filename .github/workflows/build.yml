@@ -1,4 +1,4 @@
-name: Build
+name: Build & Release
 
 on:
   push:
@@ -25,23 +25,31 @@ jobs:
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build APK
+      - name: Set version
         run: |
-          sed -i 's/android:versionCode="1"/android:versionCode="${{ github.run_number }}"/' android/AndroidManifest.xml
-          sed -i 's/android:versionName="1.0"/android:versionName="1.0.${{ github.run_number }}"/' android/AndroidManifest.xml
-          chmod +x android/build.sh
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          sed -i -E "s/android:versionCode=\"[0-9]+\"/android:versionCode=\"${{ github.run_number }}\"/" android/receiver/AndroidManifest.xml android/remote/AndroidManifest.xml
+          sed -i -E "s/android:versionName=\"[^\"]*\"/android:versionName=\"${VERSION}\"/" android/receiver/AndroidManifest.xml android/remote/AndroidManifest.xml
+
+      - name: Build Android apps (Receiver + Remote, v7a/v8a)
+        run: |
+          chmod +x android/build.sh android/receiver/build.sh android/remote/build.sh
           ANDROID_SDK_ROOT="$ANDROID_HOME" ./android/build.sh
 
-      - name: Upload APK artifact
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: ptmy-remote-android
-          path: android/build/ptmy-remote.apk
+          name: ptmy-android
+          path: android/build/*.apk
 
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set version
+        run: echo "VERSION=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
 
       - name: Install xcodegen
         run: brew install xcodegen
@@ -53,9 +61,9 @@ jobs:
       - name: Build unsigned .app
         working-directory: ios
         run: |
-          xcodebuild -project PTMYRemote.xcodeproj -scheme PTMYRemote -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+          xcodebuild -project PTMYRemote.xcodeproj -scheme PTMYRemote -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION="${VERSION}" CURRENT_PROJECT_VERSION=${{ github.run_number }} build
           APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
-          echo "APP_PATH=$APP_PATH" >> $GITHUB_ENV
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
           echo "Built: $APP_PATH"
 
       - name: Package IPA
@@ -64,44 +72,61 @@ jobs:
           rm -rf Payload
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -qry PTMYRemote.ipa Payload
-          ls -lah PTMYRemote.ipa
+          zip -qry "PTMYRemote-remote-v${VERSION}.ipa" Payload
+          ls -lah "PTMYRemote-remote-v${VERSION}.ipa"
 
-      - name: Upload IPA artifact
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ptmy-remote-ios
-          path: ios/PTMYRemote.ipa
+          name: ptmy-ios
+          path: ios/PTMYRemote-remote-v*.ipa
 
   release:
     runs-on: ubuntu-latest
     needs: [android, ios]
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
-          name: ptmy-remote-android
+          name: ptmy-android
           path: dist
+
       - uses: actions/download-artifact@v4
         with:
-          name: ptmy-remote-ios
+          name: ptmy-ios
           path: dist
-      - name: Name versioned assets
+
+      - name: Prepare release files
         run: |
-          cp dist/ptmy-remote.apk "dist/ptmy-remote-v${{ github.run_number }}.apk"
-          cp dist/PTMYRemote.ipa "dist/PTMYRemote-v${{ github.run_number }}.ipa"
+          VERSION=$(tr -d '[:space:]' < VERSION)
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           ls -lah dist
+          cp "dist/PtmyRemoteReceiver-v7a-release-v${VERSION}.apk" "dist/PtmyRemoteReceiver-v7a.apk"
+          cp "dist/PtmyRemoteReceiver-v8a-release-v${VERSION}.apk" "dist/PtmyRemoteReceiver-v8a.apk"
+          cp "dist/PtmyRemote-v7a-release-v${VERSION}.apk" "dist/PtmyRemote-v7a.apk"
+          cp "dist/PtmyRemote-v8a-release-v${VERSION}.apk" "dist/PtmyRemote-v8a.apk"
+          cp "dist/PTMYRemote-remote-v${VERSION}.ipa" "dist/PTMYRemote-remote.ipa"
+          ls -lah dist
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.run_number }}
-          name: PTMY Remote v${{ github.run_number }}
+          tag_name: v${{ env.VERSION }}.${{ github.run_number }}
+          name: PTMY Remote v${{ env.VERSION }} (build ${{ github.run_number }})
+          body_path: release-notes.md
           prerelease: false
           make_latest: true
-          generate_release_notes: true
           files: |
-            dist/ptmy-remote.apk
-            dist/PTMYRemote.ipa
-            dist/ptmy-remote-v${{ github.run_number }}.apk
-            dist/PTMYRemote-v${{ github.run_number }}.ipa
+            dist/PtmyRemoteReceiver-v7a-release-v${{ env.VERSION }}.apk
+            dist/PtmyRemoteReceiver-v8a-release-v${{ env.VERSION }}.apk
+            dist/PtmyRemote-v7a-release-v${{ env.VERSION }}.apk
+            dist/PtmyRemote-v8a-release-v${{ env.VERSION }}.apk
+            dist/PTMYRemote-remote-v${{ env.VERSION }}.ipa
+            dist/PtmyRemoteReceiver-v7a.apk
+            dist/PtmyRemoteReceiver-v8a.apk
+            dist/PtmyRemote-v7a.apk
+            dist/PtmyRemote-v8a.apk
+            dist/PTMYRemote-remote.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

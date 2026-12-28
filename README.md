@@ -1,49 +1,72 @@
 ﻿# PTMY Remote
 
-Android TV / box (alıcı) + iPhone (gönderen) için modern kumanda ve yazı köprüsü.
+Android TV / box (alıcı) + iPhone / Android telefon (kumanda) için modern kumanda ve yazı köprüsü.
 
-- iPhone uygulaması: SwiftUI, iOS 15+ (iOS 26 Liquid Glass desteği ile), koyu mavi‑yeşil tasarım.
-- Android uygulaması: Erişilebilirlik servisi + klavye (IME) ile tuş, fare ve metin gönderimi.
-- Tüm iletişim yalnızca yerel ağ üzerinden yapılır; internet sunucusu yoktur.
+- **Alıcı (box):** Android APK (sadece APK) — erişilebilirlik servisi + PTMY Remote klavyesi (IME) ile tuş, fare ve metin alır.
+- **Kumanda:** Android APK (v7a / v8a) ve iOS IPA — D‑pad, ses, metin gönderme, touchpad.
+- **7 dil:** Türkçe, English, Deutsch, Español, 中文, हिन्दी, Русский (uygulama içinden seçilir).
+- Tüm iletişim yalnızca yerel ağ üzerinden yapılır; internet sunucusu, reklam veya izleme yoktur.
+
+![PTMY Remote ana ekran](docs/screenshots/main.png)
 
 ## İndirme (GitHub Releases)
 
-Her `main` push'unda GitHub Actions APK ve IPA üretir ve numaralı sürüm yayınlar:
+Her `main` push'unda GitHub Actions derler ve sürüm numaralı dosyaları yayınlar:
+https://github.com/ptmy53/ptmy-remote/releases/latest
 
-- **Android APK:** https://github.com/ptmy53/zank-remote-kb/releases/latest/download/ptmy-remote.apk
-- **iOS IPA (imzasız, TrollStore için):** https://github.com/ptmy53/zank-remote-kb/releases/latest/download/PTMYRemote.ipa
-- Sürüm numaralı dosyalar: `ptmy-remote-vN.apk` ve `PTMYRemote-vN.ipa`
-- Tüm sürümler: https://github.com/ptmy53/zank-remote-kb/releases
+### Box'a kurulacak alıcı (sadece APK)
+
+- `PtmyRemoteReceiver-v7a-release-v1.8.apk` (armeabi-v7a)
+- `PtmyRemoteReceiver-v8a-release-v1.8.apk` (arm64-v8a)
+- Sabit adlar: `PtmyRemoteReceiver-v7a.apk`, `PtmyRemoteReceiver-v8a.apk`
+
+### Kumanda (Android APK + iOS IPA)
+
+- `PtmyRemote-v7a-release-v1.8.apk` (Android telefon, armeabi-v7a)
+- `PtmyRemote-v8a-release-v1.8.apk` (Android telefon, arm64-v8a)
+- `PTMYRemote-remote-v1.8.ipa` (iPhone, imzasız — TrollStore ile kurulur)
+- Sabit adlar: `PtmyRemote-v7a.apk`, `PtmyRemote-v8a.apk`, `PTMYRemote-remote.ipa`
 
 > Not: IPA imzasızdır; TrollStore ile kurulabilir. App Store yayını için Apple Developer hesabıyla
-> imzalanması, Android için kendi yükleme anahtarınızla imzalanması gerekir (aşağıya bakın).
+> imzalı arşiv, Google Play yayını için kendi upload keystore'unuzla imzalı AAB gerekir.
 
 ## Kurulum
 
-### Android (box)
-1. `ptmy-remote.apk` dosyasını box'a kurun (`adb install` veya dosya yöneticisi).
-2. Uygulamayı açın → **Erişilebilirlik ayarlarını aç** → **PTMY Remote** servisini etkinleştirin.
+### Box (Android TV / Mi Box)
+1. `PtmyRemoteReceiver` APK dosyasını box'a kurun (`adb install` veya dosya yöneticisi).
+2. Uygulamayı açın → **Erişilebilirlik ayarlarını aç** → **PTMY Remote Receiver** servisini etkinleştirin.
 3. **Klavye ayarlarını aç** → **PTMY Remote Keyboard** seçeneğini etkinleştirip varsayılan klavye yapın.
-4. Uygulama ekranında box'ın yerel adresi (`http://<BOX-IP>:8765/`) görünür.
-
-> Önceki `Zank KB` (`com.subq.zankkb`) kuruluysa kaldırabilirsiniz; yeni paket `com.ptmy.remote`'dur.
+4. Uygulamada görünen `http://<BOX-IP>:8765/` adresini not edin. Dil seçimi de bu ekrandadır.
 
 ### iPhone
-1. `PTMYRemote.ipa` dosyasını TrollStore ile kurun.
-2. Box ve iPhone aynı Wi-Fi ağında olun.
-3. Uygulama açılınca cihazı otomatik tarar; bulunan cihaza otomatik bağlanır.
-4. Olmazsa sağ üstteki **Bağlan / Ayarlar** düğmesinden cihazı tarayın veya IP adresini elle girin.
+1. `PTMYRemote-remote-v1.8.ipa` dosyasını TrollStore ile kurun.
+2. Box ve iPhone aynı Wi-Fi ağında olsun.
+3. Uygulama açılınca cihazı otomatik tarar ve bulunan cihaza otomatik bağlanır.
+4. Olmazsa sağ üstteki **Bağlan** düğmesinden cihazı tarayın veya IP adresini elle girin.
+5. Sağ üstteki bağlantı ekranından dili değiştirebilirsiniz.
+
+### Android telefon (kumanda)
+1. Telefonunuza uygun `PtmyRemote-v7a` veya `PtmyRemote-v8a` APK'sını kurun.
+2. Uygulamayı açın; otomatik tarama ile box'ı bulur. Olmazsa IP adresini elle girin.
+3. Sağ üstteki durum düğmesinden bağlantı ve dil ayarlarına ulaşabilirsiniz.
 
 ## Özellikler
 
-- Yön tuşları (D-pad) ve OK, Geri, Ana Ekran, Menü (uygulama ayarlarını açar)
+- Yön tuşları (D‑pad) ve OK, Geri, Ana Ekran, Menü (uygulama ayarlarını açar)
 - Ses +, Ses −, Sessiz
-- Metin gönderme (kopyala / yapıştır / sil / enter)
+- Metin gönderme (Gönder / Yapıştır+Gönder / Sil / Enter)
 - Touchpad (sürükle = imleç, tek dokun = tıkla), box'ta imleç 10 sn sonra kaybolur
 - Bonjour (`_zankkb._tcp.`) ile otomatik keşif ve bağlanma
 - Zank protokolü uyumluluğu: TCP 5555, UDP 5554 (`setText`, `pressEnter`, `keyevent`, fare komutları)
+- 7 dil: Türkçe, English, Deutsch, Español, 中文, हिन्दी, Русский
 
-## HTTP API (Android tarafı, `:8765`)
+## Ekran görüntüleri
+
+| Kumanda | Metin Gönder | Touchpad | Bağlantı ve Dil |
+|---|---|---|---|
+| ![Ana ekran](docs/screenshots/main.png) | ![Metin](docs/screenshots/text.png) | ![Touchpad](docs/screenshots/touchpad.png) | ![Ayarlar](docs/screenshots/settings.png) |
+
+## HTTP API (alıcı, `:8765`)
 
 | İstek | Açıklama |
 |---|---|
@@ -55,24 +78,46 @@ Her `main` push'unda GitHub Actions APK ve IPA üretir ve numaralı sürüm yay�
 
 ## Kaynak yapısı
 
-- `android/` — Android kaynakları (`com.ptmy.remote`): `RemoteService`, `RemoteInputMethod`, `MainActivity`
-- `ios/` — SwiftUI uygulaması (`com.ptmy.remote`): `ContentView`, `Theme`, `PTMYRemoteApp`, `project.yml` (xcodegen)
-- `.github/workflows/build.yml` — APK + IPA üretir ve `vN` release'i yayınlar
+```
+android/
+  build.sh                 → iki uygulamayı derler, sürüm numaralı APK adlarını üretir
+  debug.keystore           → sabit debug imza anahtarı (tüm sürümler aynı imzayla güncellenir)
+  receiver/                → box alıcısı (com.ptmy.remote): RemoteService, RemoteInputMethod, MainActivity, L.java
+  remote/                  → Android kumanda (com.ptmy.remote.control): MainActivity, RemoteClient, DPadView, TouchpadView, L.java
+ios/
+  project.yml              → xcodegen (com.ptmy.remote, PTMY Remote)
+  Sources/                 → ContentView, Theme, L10n, PTMYRemoteApp
+locales/strings.json       → 7 dilin tüm metinleri (kaynak)
+tools/gen_l10n.js          → locales/strings.json → L.java (x2) + L10n.swift üretir
+docs/screenshots/          → uygulama ekran görüntüleri
+VERSION                    → sürüm numarası (şu an 1.8)
+release-notes.md           → GitHub Release açıklaması (Türkçe)
+PRIVACY.md                 → gizlilik politikası (TR/EN)
+store/listing.md           → App Store / Google Play mağaza metinleri
+```
+
+Yeni dil metni eklemek için `locales/strings.json` düzenlenip `node tools/gen_l10n.js` çalıştırılır.
 
 ## Yerel derleme (Android)
 
 ```bash
-# Android SDK + build-tools 35.0.0 + platform android-35 + JDK 17 gerekir
+# Android SDK + build-tools + platform android-35 + JDK 17 gerekir
 ANDROID_SDK_ROOT=... ./android/build.sh
-# çıktı: android/build/ptmy-remote.apk
+# çıktılar: android/build/PtmyRemoteReceiver-v7a-release-v1.8.apk
+#           android/build/PtmyRemoteReceiver-v8a-release-v1.8.apk
+#           android/build/PtmyRemote-v7a-release-v1.8.apk
+#           android/build/PtmyRemote-v8a-release-v1.8.apk
 ```
 
-## Mağaza yayını için notlar
+> Not: Uygulamalar saf Java olduğu için v7a ve v8a APK'ları aynı içeriğe sahiptir; dosyalar cihaz
+> mimarisine göre adlandırılmıştır. İleride native kod eklenirse aynı adlarla ayrı ABI derlemeleri yapılabilir.
 
-- iOS: `ios/project.yml` içindeki `PRODUCT_BUNDLE_IDENTIFIER` (`com.ptmy.remote`), imzalama ve
-  App Store Connect ayarları hazır. Yayın için Apple Developer hesabıyla imzalı arşiv gerekir.
-- Android: `com.ptmy.remote` paket adı, adaptive icon ve hedef SDK 35 hazırdır. Google Play için
-  kendi upload keystore'unuzla imzalanmış AAB/APK üretin (CI şu an debug keystore kullanır).
+## Mağaza yayını
+
+- iOS: `ios/project.yml` içindeki `PRODUCT_BUNDLE_IDENTIFIER` (`com.ptmy.remote`), izin açıklamaları,
+  `ITSAppUsesNonExemptEncryption=false` ve 7 dil (`CFBundleLocalizations`) hazırdır.
+- Android: `com.ptmy.remote` (alıcı) ve `com.ptmy.remote.control` (kumanda) paket adları, adaptive icon,
+  hedef SDK 35 hazırdır. Google Play için kendi upload keystore'unuzla imzalı AAB üretin.
 - Gizlilik politikası: `PRIVACY.md` — mağaza formlarına doğrudan yazılabilir.
 - Mağaza metinleri: `store/listing.md`.
 
@@ -80,6 +125,6 @@ ANDROID_SDK_ROOT=... ./android/build.sh
 
 - Metin yazma, odaklı alanın `ACTION_SET_TEXT` desteklemesine bağlıdır; desteklemeyen alanlarda
   pano/IME/shell yedek yolları denenir.
-- Bu Mi Box'ta `input keyevent` sistem tarafından engellendiği için yön/OK erişilebilirlik
-  odağı ve IME üzerinden gönderilir; bazı uygulamalarda sınırlı kalabilir.
+- Box'ta `input keyevent` sistem tarafından engellenirse yön/OK erişilebilirlik odağı ve IME
+  üzerinden gönderilir; bazı uygulamalarda sınırlı kalabilir.
 - Fare imleci erişilebilirlik overlay + gesture tabanlıdır.
