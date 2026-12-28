@@ -1,16 +1,17 @@
-name: ZankKB
+name: PTMYRemote
 options:
-  bundleIdPrefix: com.subq
+  bundleIdPrefix: com.ptmy
   deploymentTarget:
     iOS: "15.0"
 settings:
   base:
-    PRODUCT_BUNDLE_IDENTIFIER: com.subq.zankkb
+    PRODUCT_BUNDLE_IDENTIFIER: com.ptmy.remote
     MARKETING_VERSION: 1.0.0
     CURRENT_PROJECT_VERSION: 1
     SWIFT_VERSION: 5.0
+    DEVELOPMENT_TEAM: ""
 targets:
-  ZankKB:
+  PTMYRemote:
     type: application
     platform: iOS
     sources:
@@ -20,28 +21,32 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Zank KB
+        CFBundleDisplayName: PTMY Remote
+        CFBundleName: PTMY Remote
         CFBundleShortVersionString: "1.0.0"
         CFBundleVersion: "1"
-        UILaunchScreen: {}
+        LSApplicationCategoryType: public.app-category.utilities
+        ITSAppUsesNonExemptEncryption: false
+        UIUserInterfaceStyle: Dark
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        NSLocalNetworkUsageDescription: "Yerel ağdaki Zank KB box cihazını bulmak ve bağlanmak için gerekir."
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: "PTMY Remote, aynı Wi-Fi ağındaki TV box cihazını bulmak ve kumanda komutlarını göndermek için yerel ağa erişir."
         NSBonjourServices:
           - "_zankkb._tcp"
     settings:
       base:
-        TARGETED_DEVICE_FAMILY: "1,2"
+        TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 schemes:
-  ZankKB:
+  PTMYRemote:
     build:
       targets:
-        ZankKB: all
+        PTMYRemote: all

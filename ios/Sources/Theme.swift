@@ -1,0 +1,187 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Design system (PTMY Remote)
+
+enum PTMYTheme {
+    static let bgBase = Color(red: 0.035, green: 0.040, blue: 0.090)
+    static let bgMid = Color(red: 0.075, green: 0.088, blue: 0.200)
+    static let bgBottom = Color(red: 0.045, green: 0.055, blue: 0.120)
+
+    static let blue = Color(red: 0.13, green: 0.47, blue: 0.96)
+    static let cyan = Color(red: 0.13, green: 0.83, blue: 0.93)
+    static let teal = Color(red: 0.05, green: 0.72, blue: 0.62)
+    static let emerald = Color(red: 0.13, green: 0.78, blue: 0.53)
+
+    static let muted = Color(red: 0.60, green: 0.64, blue: 0.76)
+    static let success = Color(red: 0.20, green: 0.83, blue: 0.60)
+    static let warning = Color(red: 0.98, green: 0.75, blue: 0.14)
+    static let danger = Color(red: 0.97, green: 0.44, blue: 0.44)
+
+    static let accentGradient = LinearGradient(
+        colors: [Color(red: 0.10, green: 0.50, blue: 0.96), Color(red: 0.05, green: 0.72, blue: 0.62)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let okGradient = LinearGradient(
+        colors: [Color(red: 0.24, green: 0.84, blue: 0.98), Color(red: 0.05, green: 0.72, blue: 0.62)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let glassStroke = LinearGradient(
+        colors: [Color.white.opacity(0.30), Color.white.opacity(0.06)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let cardFill = LinearGradient(
+        colors: [Color.white.opacity(0.11), Color.white.opacity(0.045)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+}
+
+// MARK: - Haptics
+
+enum Haptics {
+    static func tap() {
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.prepare()
+        generator.impactOccurred()
+    }
+
+    static func soft() {
+        let generator = UIImpactFeedbackGenerator(style: .soft)
+        generator.impactOccurred()
+    }
+
+    static func success() {
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+    }
+}
+
+// MARK: - Button style
+
+struct PressButtonStyle: ButtonStyle {
+    var scale: CGFloat = 0.92
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1.0)
+            .opacity(configuration.isPressed ? 0.82 : 1.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.65), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Liquid Glass helpers (iOS 26+ with material fallback)
+
+extension View {
+    @ViewBuilder
+    func glassCard(_ radius: CGFloat = 28) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            self
+                .background(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(PTMYTheme.cardFill)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(PTMYTheme.glassStroke, lineWidth: 1)
+                )
+        }
+    }
+
+    @ViewBuilder
+    func glassCircle() -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: Circle())
+        } else {
+            self
+                .background(Circle().fill(PTMYTheme.cardFill))
+                .overlay(Circle().strokeBorder(PTMYTheme.glassStroke, lineWidth: 1))
+        }
+    }
+}
+
+// MARK: - Ambient background
+
+struct AmbientBackground: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [PTMYTheme.bgBase, PTMYTheme.bgMid, PTMYTheme.bgBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            glow(color: PTMYTheme.cyan, opacity: 0.26, diameter: 440, x: -150, y: -330)
+            glow(color: PTMYTheme.emerald, opacity: 0.26, diameter: 480, x: 170, y: 340)
+            glow(color: PTMYTheme.blue, opacity: 0.20, diameter: 380, x: 130, y: -70)
+        }
+        .ignoresSafeArea()
+    }
+
+    private func glow(color: Color, opacity: Double, diameter: CGFloat, x: CGFloat, y: CGFloat) -> some View {
+        Circle()
+            .fill(
+                RadialGradient(
+                    colors: [color.opacity(opacity), color.opacity(0)],
+                    center: .center,
+                    startRadius: 8,
+                    endRadius: diameter * 0.5
+                )
+            )
+            .frame(width: diameter, height: diameter)
+            .blur(radius: 26)
+            .offset(x: x, y: y)
+    }
+}
+
+// MARK: - Text editor background
+
+struct ClearTextEditorBackground: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content.scrollContentBackground(.hidden)
+        } else {
+            content.onAppear {
+                UITextView.appearance().backgroundColor = .clear
+            }
+        }
+    }
+}
+
+// MARK: - Sheet header
+
+struct SheetHeader: View {
+    let title: String
+    let subtitle: String
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                Text(subtitle)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(PTMYTheme.muted)
+            }
+            Spacer(minLength: 0)
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 38, height: 38)
+                    .glassCircle()
+            }
+            .buttonStyle(PressButtonStyle(scale: 0.9))
+        }
+    }
+}

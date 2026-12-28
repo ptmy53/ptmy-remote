@@ -2,48 +2,80 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Zank KB</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B0D18">
+  <title>PTMY Remote</title>
   <style>
-    body{font-family:system-ui,sans-serif;margin:16px;background:#111;color:#eee}
-    input,button{font-size:18px;padding:10px;margin:4px}
-    input{width:100%;max-width:520px;box-sizing:border-box}
-    .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-    #pad{width:280px;height:180px;background:#333;border:1px solid #666;touch-action:none;user-select:none}
-    #log{white-space:pre-wrap;color:#9c9}
+    :root{--bg:#0b0d18;--card:rgba(255,255,255,.07);--stroke:rgba(255,255,255,.12);--txt:#f4f6ff;--muted:#8b93b0;--accent1:#4f46e5;--accent2:#2563eb;--cyan:#22d3ee}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%}
+    body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;color:var(--txt);background:radial-gradient(1200px 700px at 8% -10%,rgba(34,211,238,.22),transparent 60%),radial-gradient(900px 700px at 100% 110%,rgba(168,85,247,.22),transparent 60%),linear-gradient(160deg,#0b0d18,#131a36 55%,#0d1124);padding:18px;max-width:520px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin:6px 0 16px}
+    h1{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0}
+    .pill{font-size:11px;font-weight:700;letter-spacing:.08em;color:#a7f3d0;background:rgba(16,185,129,.16);padding:6px 10px;border-radius:999px}
+    .card{background:var(--card);border:1px solid var(--stroke);border-radius:24px;padding:16px;margin-bottom:14px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    input{width:100%;font-size:17px;color:var(--txt);background:rgba(255,255,255,.08);border:1px solid var(--stroke);border-radius:16px;padding:14px 16px;outline:none}
+    input::placeholder{color:#6b7280}
+    .row{display:flex;gap:10px;margin-top:10px}
+    button{flex:1;font-size:15px;font-weight:650;color:var(--txt);background:rgba(255,255,255,.09);border:1px solid var(--stroke);border-radius:16px;padding:14px 10px;cursor:pointer;transition:transform .08s,background .15s}
+    button:active{transform:scale(.96);background:rgba(255,255,255,.16)}
+    button.primary{background:linear-gradient(135deg,var(--accent1),var(--accent2));border-color:transparent;box-shadow:0 8px 24px rgba(37,99,235,.35)}
+    h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0 0 12px}
+    .dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:0 auto}
+    .dpad button{aspect-ratio:1;border-radius:22px;font-size:22px;display:flex;align-items:center;justify-content:center}
+    .dpad .ok{background:linear-gradient(135deg,#38bdf8,#2563eb);border-color:transparent;font-size:17px;font-weight:800;box-shadow:0 10px 26px rgba(37,99,235,.4)}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .grid3 button{padding:14px 6px;font-size:13px}
+    #pad{height:220px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid var(--stroke);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.2);font-size:40px;touch-action:none;user-select:none;-webkit-user-select:none}
+    #log{margin-top:12px;font-size:13px;color:#9ca3af;min-height:18px}
+    .brand{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#4f46e5);margin-right:10px;font-size:16px}
   </style>
 </head>
 <body>
-  <h2>Zank KB</h2>
-  <p>Yaz ve Gönder. (Box'ta erişilebilirlik servisi açık olmalı.)</p>
-  <input id="t" type="text" placeholder="Metin yaz..." autocomplete="off">
-  <div class="row">
-    <button onclick="sendText()">Gönder</button>
-    <button onclick="copyText()">Kopyala</button>
-    <button onclick="pasteText()">Yapıştır</button>
-    <button onclick="key('backspace')">Sil</button>
-    <button onclick="key('enter')">Enter</button>
+  <header>
+    <div style="display:flex;align-items:center"><span class="brand">◉</span><h1>PTMY Remote</h1></div>
+    <span class="pill">YEREL AĞ</span>
+  </header>
+
+  <div class="card">
+    <h2>Metin</h2>
+    <input id="t" type="text" placeholder="Yazılacak metni girin..." autocomplete="off">
+    <div class="row">
+      <button class="primary" onclick="sendText()">Gönder</button>
+      <button onclick="copyText()">Kopyala</button>
+      <button onclick="pasteText()">Yapıştır</button>
+    </div>
+    <div class="row">
+      <button onclick="key('backspace')">Sil</button>
+      <button onclick="key('enter')">Enter</button>
+    </div>
   </div>
-  <div class="row">
-    <button onclick="key('back')">Geri</button>
-    <button onclick="key('home')">Home</button>
-    <button onclick="key('menu')">Menü</button>
-    <button onclick="key('ok')">OK</button>
+
+  <div class="card">
+    <h2>Kumanda</h2>
+    <div class="dpad">
+      <span></span><button onclick="key('up')">▲</button><span></span>
+      <button onclick="key('left')">◀</button><button class="ok" onclick="key('ok')">OK</button><button onclick="key('right')">▶</button>
+      <span></span><button onclick="key('down')">▼</button><span></span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button onclick="key('back')">Geri</button>
+      <button onclick="key('home')">Ana Ekran</button>
+      <button onclick="key('menu')">Menü</button>
+    </div>
+    <div class="grid3" style="margin-top:10px">
+      <button onclick="key('volume_down')">Ses −</button>
+      <button onclick="key('mute')">Sessiz</button>
+      <button onclick="key('volume_up')">Ses +</button>
+    </div>
   </div>
-  <div class="row">
-    <button onclick="key('up')">▲</button>
-    <button onclick="key('down')">▼</button>
-    <button onclick="key('left')">◀</button>
-    <button onclick="key('right')">▶</button>
+
+  <div class="card">
+    <h2>Touchpad</h2>
+    <div id="pad">☝</div>
+    <div id="log">Hazır</div>
   </div>
-  <div class="row">
-    <button onclick="key('volume_down')">Ses -</button>
-    <button onclick="key('volume_up')">Ses +</button>
-  </div>
-  <h3>Fare</h3>
-  <div id="pad"></div>
-  <div class="row"><button onclick="mouseClick()">Tıkla</button></div>
-  <div id="log"></div>
+
 <script>
 const t=document.getElementById('t');
 const log=document.getElementById('log');
@@ -61,13 +93,12 @@ async function pasteText(){
 }
 async function key(k){try{await fetch('/key',{method:'POST',body:k}); say('Tuş: '+k);}catch(e){say('Hata: '+e);}}
 async function mouse(dx,dy,click){try{await fetch('/mouse?dx='+dx+'&dy='+dy+'&click='+(click?1:0));}catch(e){}}
-function mouseClick(){mouse(0,0,true); say('Tık');}
 const pad=document.getElementById('pad');
-let lx=null,ly=null;
-pad.addEventListener('pointerdown',e=>{lx=e.clientX;ly=e.clientY;pad.setPointerCapture(e.pointerId);});
-pad.addEventListener('pointermove',e=>{if(lx==null) return; const dx=Math.round(e.clientX-lx); const dy=Math.round(e.clientY-ly); if(dx||dy){mouse(dx*2,dy*2,false); lx=e.clientX; ly=e.clientY;}});
-pad.addEventListener('pointerup',e=>{lx=null;ly=null;});
-pad.addEventListener('pointercancel',e=>{lx=null;ly=null;});
+let lx=null,ly=null,moved=false;
+pad.addEventListener('pointerdown',e=>{lx=e.clientX;ly=e.clientY;moved=false;pad.setPointerCapture(e.pointerId);});
+pad.addEventListener('pointermove',e=>{if(lx==null) return; const dx=Math.round((e.clientX-lx)*2); const dy=Math.round((e.clientY-ly)*2); if(dx||dy){moved=true;mouse(dx,dy,false); lx=e.clientX; ly=e.clientY;}});
+pad.addEventListener('pointerup',e=>{if(!moved){mouse(0,0,true);say('Tık');} lx=null;ly=null;moved=false;});
+pad.addEventListener('pointercancel',e=>{lx=null;ly=null;moved=false;});
 </script>
 </body>
 </html>

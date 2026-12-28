@@ -1,4 +1,4 @@
-package com.subq.zankkb;
+package com.ptmy.remote;
 
 import android.inputmethodservice.InputMethodService;
 import android.content.BroadcastReceiver;
@@ -13,8 +13,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-public class ZankInputMethod extends InputMethodService {
-    static volatile ZankInputMethod instance;
+public class RemoteInputMethod extends InputMethodService {
+    static volatile RemoteInputMethod instance;
     static volatile String pendingText = null;
     private BroadcastReceiver keyReceiver;
 
@@ -32,7 +32,7 @@ public class ZankInputMethod extends InputMethodService {
                 } catch (Throwable ignored) {}
             }
         };
-        IntentFilter f = new IntentFilter("com.subq.zankkb.KEY");
+        IntentFilter f = new IntentFilter("com.ptmy.remote.KEY");
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(keyReceiver, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(keyReceiver, f);
     }
@@ -67,7 +67,7 @@ public class ZankInputMethod extends InputMethodService {
         int pad = (int) (12 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);
         TextView tv = new TextView(this);
-        tv.setText("Zank KB aktif. Telefonda yazıp Gönder'e bas.");
+        tv.setText("PTMY Remote klavye aktif. Telefondan yazıp Gönder'e bas.");
         layout.addView(tv);
         Button b = new Button(this);
         b.setText("Bekleyen metni yapıştır");
@@ -96,9 +96,9 @@ public class ZankInputMethod extends InputMethodService {
 
     static boolean commitFromRemote(String text) {
         pendingText = text;
-        ZankInputMethod inst = instance;
+        RemoteInputMethod inst = instance;
         if (inst != null) {
-            final ZankInputMethod i = inst;
+            final RemoteInputMethod i = inst;
             try {
                 android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
                 h.post(new Runnable() { public void run() { i.flushPending(); } });

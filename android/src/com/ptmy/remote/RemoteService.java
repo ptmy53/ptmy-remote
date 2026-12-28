@@ -1,4 +1,4 @@
-package com.subq.zankkb;
+package com.ptmy.remote;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
@@ -28,8 +28,8 @@ import java.net.URLDecoder;
 import java.nio.charset.Charset;
 import java.util.Locale;
 
-public class ZankImeService extends AccessibilityService {
-    private static final String TAG = "ZankKB";
+public class RemoteService extends AccessibilityService {
+    private static final String TAG = "PTMYRemote";
     public static final int HTTP_PORT = 8765;
     public static final int RAW_PORT = 8766;
     private static final Charset UTF8 = Charset.forName("UTF-8");
@@ -159,7 +159,7 @@ public class ZankImeService extends AccessibilityService {
                 try {
                     wm = (WindowManager) getSystemService(WINDOW_SERVICE);
                     final int size = (int) (28 * getResources().getDisplayMetrics().density);
-                    android.widget.ImageView v = new android.widget.ImageView(ZankImeService.this);
+                    android.widget.ImageView v = new android.widget.ImageView(RemoteService.this);
                     android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
                     android.graphics.Canvas cv = new android.graphics.Canvas(bm);
                     android.graphics.Paint p = new android.graphics.Paint();
@@ -218,7 +218,7 @@ public class ZankImeService extends AccessibilityService {
         try {
             nsdManager = (android.net.nsd.NsdManager) getSystemService(NSD_SERVICE);
             android.net.nsd.NsdServiceInfo info = new android.net.nsd.NsdServiceInfo();
-            info.setServiceName("ZankKB-" + android.os.Build.MODEL);
+            info.setServiceName("PTMY Remote " + android.os.Build.MODEL);
             info.setServiceType("_zankkb._tcp.");
             info.setPort(HTTP_PORT);
             nsdListener = new android.net.nsd.NsdManager.RegistrationListener() {
@@ -312,10 +312,10 @@ public class ZankImeService extends AccessibilityService {
                 }
                 if (!ok) {
                     try {
-                        ZankInputMethod.pendingText = text;
-                        ZankInputMethod inst = ZankInputMethod.instance;
+                        RemoteInputMethod.pendingText = text;
+                        RemoteInputMethod inst = RemoteInputMethod.instance;
                         if (inst != null) {
-                            final ZankInputMethod im = inst;
+                            final RemoteInputMethod im = inst;
                             im.flushPending();
                             ok = true;
                             Log.i(TAG, "IME commit queued/done");
@@ -333,7 +333,7 @@ public class ZankImeService extends AccessibilityService {
         try {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm == null) return false;
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("zankkb", text));
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("ptmyremote", text));
             android.view.accessibility.AccessibilityNodeInfo node = findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT);
             if (node == null) return false;
             android.view.accessibility.AccessibilityNodeInfo target = node;
@@ -434,7 +434,7 @@ public class ZankImeService extends AccessibilityService {
 
     private void sendKeyToIme(int code) {
         try {
-            android.content.Intent i = new android.content.Intent("com.subq.zankkb.KEY");
+            android.content.Intent i = new android.content.Intent("com.ptmy.remote.KEY");
             i.setPackage(getPackageName());
             i.putExtra("code", code);
             sendBroadcast(i);
@@ -680,7 +680,7 @@ public class ZankImeService extends AccessibilityService {
                 String body = new String(bodyBytes, 0, read, UTF8);
 
                 if (path.equals("/") || path.equals("/index.html")) {
-                    respond(out, 200, "text/html", readRawResource(com.subq.zankkb.R.raw.index));
+                    respond(out, 200, "text/html", readRawResource(com.ptmy.remote.R.raw.index));
                 } else if (path.equals("/health")) {
                     respond(out, 200, "text/plain", "ok");
                 } else if (method.equals("POST") && path.equals("/send")) {

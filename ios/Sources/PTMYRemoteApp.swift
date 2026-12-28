@@ -1,7 +1,7 @@
-import SwiftUI
+﻿import SwiftUI
 
 @main
-struct ZankKBApp: App {
+struct PTMYRemoteApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

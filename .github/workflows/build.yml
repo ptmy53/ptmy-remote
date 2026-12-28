@@ -35,8 +35,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zank-kb-android
-          path: android/build/zank-kb.apk
+          name: ptmy-remote-android
+          path: android/build/ptmy-remote.apk
 
   ios:
     runs-on: macos-latest
@@ -53,7 +53,7 @@ jobs:
       - name: Build unsigned .app
         working-directory: ios
         run: |
-          xcodebuild -project ZankKB.xcodeproj -scheme ZankKB -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+          xcodebuild -project PTMYRemote.xcodeproj -scheme PTMYRemote -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} build
           APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
           echo "APP_PATH=$APP_PATH" >> $GITHUB_ENV
           echo "Built: $APP_PATH"
@@ -64,14 +64,14 @@ jobs:
           rm -rf Payload
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -qry ZankKB.ipa Payload
-          ls -lah ZankKB.ipa
+          zip -qry PTMYRemote.ipa Payload
+          ls -lah PTMYRemote.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zank-kb-ios
-          path: ios/ZankKB.ipa
+          name: ptmy-remote-ios
+          path: ios/PTMYRemote.ipa
 
   release:
     runs-on: ubuntu-latest
@@ -79,29 +79,29 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: zank-kb-android
+          name: ptmy-remote-android
           path: dist
       - uses: actions/download-artifact@v4
         with:
-          name: zank-kb-ios
+          name: ptmy-remote-ios
           path: dist
       - name: Name versioned assets
         run: |
-          cp dist/zank-kb.apk "dist/zank-kb-v${{ github.run_number }}.apk"
-          cp dist/ZankKB.ipa "dist/ZankKB-v${{ github.run_number }}.ipa"
+          cp dist/ptmy-remote.apk "dist/ptmy-remote-v${{ github.run_number }}.apk"
+          cp dist/PTMYRemote.ipa "dist/PTMYRemote-v${{ github.run_number }}.ipa"
           ls -lah dist
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Zank KB v${{ github.run_number }}
+          name: PTMY Remote v${{ github.run_number }}
           prerelease: false
           make_latest: true
           generate_release_notes: true
           files: |
-            dist/zank-kb.apk
-            dist/ZankKB.ipa
-            dist/zank-kb-v${{ github.run_number }}.apk
-            dist/ZankKB-v${{ github.run_number }}.ipa
+            dist/ptmy-remote.apk
+            dist/PTMYRemote.ipa
+            dist/ptmy-remote-v${{ github.run_number }}.apk
+            dist/PTMYRemote-v${{ github.run_number }}.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

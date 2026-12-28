@@ -1,5 +1,8 @@
 import SwiftUI
 import UIKit
+import Darwin
+
+// MARK: - Discovery
 
 struct DiscoveredDevice: Identifiable, Hashable {
     let id = UUID()
@@ -10,334 +13,901 @@ struct DiscoveredDevice: Identifiable, Hashable {
 final class DiscoveryModel: NSObject, ObservableObject, NetServiceBrowserDelegate, NetServiceDelegate {
     @Published var devices: [DiscoveredDevice] = []
     @Published var scanning = false
+    var onFound: ((DiscoveredDevice) -> Void)?
+
     private let browser = NetServiceBrowser()
     private var services: [NetService] = []
-    override init() { super.init(); browser.delegate = self }
+
+    override init() {
+        super.init()
+        browser.delegate = self
+    }
+
     func scan() {
-        devices.removeAll(); services.removeAll(); scanning = true
+        if scanning { return }
+        devices.removeAll()
+        for service in services { service.stop() }
+        services.removeAll()
+        scanning = true
         browser.stop()
         browser.searchForServices(ofType: "_zankkb._tcp.", inDomain: "local.")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.browser.stop(); self?.scanning = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            self?.browser.stop()
+            self?.scanning = false
+        }
     }
+
     func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
-        services.append(service); service.delegate = self; service.resolve(withTimeout: 5)
+        services.append(service)
+        service.delegate = self
+        service.resolve(withTimeout: 5)
     }
+
     func netServiceDidResolveAddress(_ sender: NetService) {
-        guard let host = sender.hostName else { return }
-        let clean = host.hasSuffix(".") ? String(host.dropLast()) : host
+        let host = DiscoveryModel.ipv4(from: sender.addresses) ?? DiscoveryModel.cleanHost(sender.hostName)
+        guard !host.isEmpty else { return }
         let name = sender.name
-        DispatchQueue.main.async { if !self.devices.contains(where: { $0.host == clean }) { self.devices.append(DiscoveredDevice(name: name, host: clean)) } }
+        let device = DiscoveredDevice(name: name, host: host)
+        DispatchQueue.main.async {
+            if !self.devices.contains(where: { $0.host == host }) {
+                self.devices.append(device)
+                self.onFound?(device)
+            }
+        }
     }
-    func netService(_ sender: NetService, didNotResolve errorDict: [String : NSNumber]) {}
+
+    func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {}
+
+    static func cleanHost(_ raw: String?) -> String {
+        guard let raw = raw else { return "" }
+        return raw.hasSuffix(".") ? String(raw.dropLast()) : raw
+    }
+
+    static func ipv4(from addresses: [Data]?) -> String? {
+        guard let addresses = addresses else { return nil }
+        for data in addresses {
+            guard data.count >= MemoryLayout<sockaddr_in>.size else { continue }
+            var sin = sockaddr_in()
+            _ = withUnsafeMutableBytes(of: &sin) { buffer in
+                data.copyBytes(to: buffer, count: MemoryLayout<sockaddr_in>.size)
+            }
+            if sin.sin_family == sa_family_t(AF_INET) {
+                var addr = sin.sin_addr
+                var out = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+                if inet_ntop(AF_INET, &addr, &out, socklen_t(INET_ADDRSTRLEN)) != nil {
+                    return String(cString: out)
+                }
+            }
+        }
+        return nil
+    }
 }
+
+// MARK: - Main screen
 
 struct ContentView: View {
     @AppStorage("boxHost") private var host: String = "192.168.1.7"
     @StateObject private var discovery = DiscoveryModel()
+
     @State private var text: String = ""
-    @State private var status: String = "HazÃ„Â±r"
+    @State private var status: String = "Hazır"
     @State private var connected = false
+    @State private var deviceName: String = ""
     @State private var showSettings = false
     @State private var showText = false
     @State private var showPad = false
+    @State private var didAutoScan = false
+    @State private var didAutoConnect = false
     @State private var lastPoint: CGPoint? = nil
     @State private var dragMoved = false
-
-    private var baseURL: URL? {
-        let h = host.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !h.isEmpty else { return nil }
-        if h.hasPrefix("http://") || h.hasPrefix("https://") { return URL(string: h) }
-        return URL(string: "http://\(h):8765")
-    }
+    @State private var pulseScale: CGFloat = 0.6
+    @State private var pulseOpacity: Double = 0.0
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red:0.08,green:0.09,blue:0.13), Color(red:0.14,green:0.15,blue:0.20)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            VStack(spacing: 14) {
-                header
-                Spacer(minLength: 0)
-                dpad
-                Spacer(minLength: 0)
-                controlsRow
-                Spacer(minLength: 0)
-                bottomRow
-                statusBar
+            AmbientBackground()
+            GeometryReader { geo in
+                let width = geo.size.width
+                let height = geo.size.height
+                let dpad = min(min(width * 0.80, height * 0.46), 350.0)
+                VStack(spacing: 0) {
+                    topBar
+                    Spacer(minLength: 6)
+                    DPadView(size: dpad, onKey: { key in sendKey(key) })
+                    Spacer(minLength: 6)
+                    volumeRocker
+                    Spacer(minLength: 10)
+                    quickActions
+                    Spacer(minLength: 10)
+                    bottomDock
+                    footer
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
+                .frame(width: width, height: height)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
         }
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $showSettings) { settingsSheet }
         .sheet(isPresented: $showText) { textSheet }
         .sheet(isPresented: $showPad) { padSheet }
-        .onAppear { connect() }
+        .onAppear { setup() }
     }
 
-    var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Zank KB").font(.system(size: 28, weight: .bold)).foregroundColor(.white)
-                HStack(spacing: 6) {
-                    Circle().fill(connected ? Color.green : Color.orange).frame(width: 8, height: 8)
-                    Text(connected ? host : "BaÃ„Å¸lÃ„Â± deÃ„Å¸il").font(.caption).foregroundColor(.gray)
-                }
-            }
-            Spacer()
-            Button(action: { hideKeyboard(); showSettings = true }) {
-                Image(systemName: "gearshape.fill").font(.system(size: 20)).foregroundColor(.white)
-                    .frame(width: 42, height: 42).background(Color.white.opacity(0.12)).clipShape(Circle())
-            }
-        }
-    }
+    // MARK: Top bar
 
-    var dpad: some View {
-        VStack(spacing: 10) {
-            dpadArrow("chevron.up", "up")
-            HStack(spacing: 18) {
-                dpadArrow("chevron.left", "left")
-                Button(action: { sendKey("ok") }) {
-                    ZStack {
-                        Circle().fill(LinearGradient(colors: [Color(red:0.25,green:0.56,blue:1.0), Color(red:0.10,green:0.28,blue:0.78)], startPoint: .top, endPoint: .bottom))
-                        Circle().stroke(Color.white.opacity(0.25), lineWidth: 1)
-                        Text("OK").font(.system(size: 22, weight: .heavy)).foregroundColor(.white)
-                    }
-                    .frame(width: 92, height: 92)
-                    .shadow(color: Color.blue.opacity(0.45), radius: 10, y: 4)
-                }
-                dpadArrow("chevron.right", "right")
-            }
-            dpadArrow("chevron.down", "down")
-        }
-    }
-
-    func dpadArrow(_ icon: String, _ key: String) -> some View {
-        Button(action: { sendKey(key) }) {
-            Image(systemName: icon)
-                .font(.system(size: 28, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 78, height: 78)
-                .background(Color.white.opacity(0.10))
-                .clipShape(RoundedRectangle(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.14), lineWidth: 1))
-        }
-    }
-
-    var controlsRow: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                actionBtn("arrow.uturn.backward", "Geri") { sendKey("back") }
-                actionBtn("gearshape", "Ayarlar") { hideKeyboard(); showSettings = true }
-                actionBtn("line.3.horizontal", "MenÃƒÂ¼") { hideKeyboard(); showSettings = true }
-            }
-            HStack(spacing: 12) {
-                actionBtn("speaker.minus.fill", "Ses -") { sendKey("volume_down") }
-                actionBtn("speaker.slash.fill", "Sessiz") { sendKey("mute") }
-                actionBtn("speaker.plus.fill", "Ses +") { sendKey("volume_up") }
-            }
-        }
-    }
-
-    func actionBtn(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 20, weight: .semibold))
-                Text(label).font(.system(size: 12, weight: .medium))
-            }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(Color.white.opacity(0.09))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.10), lineWidth: 1))
-        }
-    }
-
-    var bottomRow: some View {
+    private var topBar: some View {
         HStack(spacing: 12) {
-            Button(action: { hideKeyboard(); showText = true }) {
-                HStack { Image(systemName: "keyboard"); Text("Metin").bold() }
-                    .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(Color.white.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-            Button(action: { hideKeyboard(); showPad = true }) {
-                HStack { Image(systemName: "hand.draw"); Text("Touchpad").bold() }
-                    .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(Color.white.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 16))
-            }
-        }
-    }
-
-    var statusBar: some View {
-        Text(status).font(.footnote).foregroundColor(connected ? .green : .orange)
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
-    }
-
-    var settingsSheet: some View {
-        NavigationView {
-            Form {
-                Section(header: Text("Box baÃ„Å¸lantÃ„Â±sÃ„Â±")) {
-                    TextField("IP (ÃƒÂ¶rn. 192.168.1.7)", text: $host)
-                        .keyboardType(.numbersAndPunctuation).autocapitalization(.none).disableAutocorrection(true)
-                    HStack {
-                        Button("BaÃ„Å¸lan") { connect() }
-                        Spacer()
-                        Text(connected ? "BaÃ„Å¸lÃ„Â±" : "BaÃ„Å¸lÃ„Â± deÃ„Å¸il").foregroundColor(connected ? .green : .secondary)
-                    }
-                    Button(discovery.scanning ? "TaranÃ„Â±yor..." : "CihazlarÃ„Â± Tara") { discovery.scan() }.disabled(discovery.scanning)
-                }
-                if !discovery.devices.isEmpty {
-                    Section(header: Text("Bulunan cihazlar")) {
-                        ForEach(discovery.devices) { d in
-                            Button(action: { host = d.host; connect() }) {
-                                HStack { VStack(alignment: .leading) { Text(d.name); Text(d.host).font(.caption).foregroundColor(.secondary) }; Spacer(); Image(systemName: "chevron.right") }
-                            }
-                        }
-                    }
-                }
-                Section(header: Text("Bilgi")) {
-                    Text("Aynı Wi-Fi ağında olun. Box'ta Zank KB erişilebilirlik servisi açık olmalı.").font(.footnote)
-                    Text(appVersionText).font(.footnote).foregroundColor(.secondary)
-                }
-            }
-            .navigationTitle("Ayarlar")
-            .navigationBarItems(trailing: Button("Kapat") { showSettings = false })
-        }
-    }
-
-    var textSheet: some View {
-        ZStack {
-            Color(red: 0.10, green: 0.11, blue: 0.14).ignoresSafeArea()
-            VStack(spacing: 18) {
-                HStack {
-                    Text("Metin").font(.system(size: 28, weight: .bold)).foregroundColor(.white)
-                    Spacer()
-                    Button(action: { hideKeyboard(); showText = false }) {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 28)).foregroundColor(.gray)
-                    }
-                }
-                .padding(.horizontal)
-
-                TextEditor(text: $text)
-                    .frame(minHeight: 140)
-                    .padding(12)
-                    .background(Color.white.opacity(0.10))
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(PTMYTheme.accentGradient)
+                    .frame(width: 44, height: 44)
+                    .shadow(color: PTMYTheme.teal.opacity(0.55), radius: 10, x: 0, y: 5)
+                Image(systemName: "circle.grid.cross.fill")
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundColor(.white)
-                    .font(.system(size: 18))
-                    .cornerRadius(16)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.15), lineWidth: 1))
-                    .padding(.horizontal)
-
-                VStack(spacing: 12) {
-                    HStack(spacing: 12) {
-                        bigActionBtn("paperplane.fill", "GÃƒÂ¶nder", color: Color(red:0.22, green:0.52, blue:1.0)) { sendText() }
-                        bigActionBtn("doc.on.clipboard", "YapÃ„Â±Ã…Å¸tÃ„Â±r+GÃƒÂ¶nder", color: Color.white.opacity(0.14)) { pasteAndSend() }
-                    }
-                    HStack(spacing: 12) {
-                        bigActionBtn("delete.left.fill", "Sil", color: Color.white.opacity(0.14)) { sendKey("backspace") }
-                        bigActionBtn("return", "Enter", color: Color.white.opacity(0.14)) { sendKey("enter") }
-                    }
-                }
-                .padding(.horizontal)
-
-                Text(status).font(.footnote).foregroundColor(.gray).padding(.horizontal)
-                Spacer()
             }
-            .padding(.top, 20)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("PTMY Remote")
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                Text(connectionSubtitle)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(PTMYTheme.muted)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 6)
+            Button(action: {
+                Haptics.soft()
+                hideKeyboard()
+                showSettings = true
+            }) {
+                HStack(spacing: 7) {
+                    Circle()
+                        .fill(connected ? PTMYTheme.success : PTMYTheme.warning)
+                        .frame(width: 8, height: 8)
+                    Text(connected ? "Bağlı" : "Bağlan")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.65))
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 38)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressButtonStyle(scale: 0.95))
+            .glassCard(19)
         }
     }
 
-    func bigActionBtn(_ icon: String, _ label: String, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon).font(.system(size: 20, weight: .semibold))
-                Text(label).font(.system(size: 17, weight: .semibold))
-            }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 18)
-            .background(color)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+    private var connectionSubtitle: String {
+        if connected {
+            return deviceName.isEmpty ? host : deviceName
         }
+        return "TV kumandası • bağlı değil"
     }
 
-    var padSheet: some View {
-        ZStack {
-            Color(red: 0.10, green: 0.11, blue: 0.14).ignoresSafeArea()
-            VStack(spacing: 16) {
-                HStack {
-                    Text("Touchpad").font(.system(size: 28, weight: .bold)).foregroundColor(.white)
-                    Spacer()
-                    Button(action: { showPad = false }) {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 28)).foregroundColor(.gray)
-                    }
-                }
-                .padding(.horizontal)
-                Text("SÃƒÂ¼rÃƒÂ¼kle = imleÃƒÂ§ hareketi, tek tÃ„Â±k = tÃ„Â±klama").font(.footnote).foregroundColor(.gray)
-                ZStack {
-                    RoundedRectangle(cornerRadius: 20).fill(Color.white.opacity(0.07))
-                    RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.14), lineWidth: 1)
-                    Image(systemName: "hand.draw").font(.system(size: 52)).foregroundColor(.white.opacity(0.15))
-                }
+    // MARK: Volume
+
+    private var volumeRocker: some View {
+        HStack(spacing: 0) {
+            rockerButton("speaker.minus.fill", key: "volume_down")
+            rockerDivider
+            rockerButton("speaker.slash.fill", key: "mute")
+            rockerDivider
+            rockerButton("speaker.plus.fill", key: "volume_up")
+        }
+        .frame(width: 272, height: 58)
+        .glassCard(29)
+    }
+
+    private var rockerDivider: some View {
+        Rectangle()
+            .fill(Color.white.opacity(0.12))
+            .frame(width: 1, height: 24)
+    }
+
+    private func rockerButton(_ icon: String, key: String) -> some View {
+        Button(action: {
+            Haptics.soft()
+            sendKey(key)
+        }) {
+            Image(systemName: icon)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundColor(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        if let last = lastPoint {
-                            let dx = Int((value.location.x - last.x) * 2)
-                            let dy = Int((value.location.y - last.y) * 2)
-                            if abs(dx) > 1 || abs(dy) > 1 { dragMoved = true; sendMouse(dx: dx, dy: dy, click: false) }
-                        } else { dragMoved = false }
-                        lastPoint = value.location
-                    }
-                    .onEnded { _ in
-                        if !dragMoved { sendMouse(dx: 0, dy: 0, click: true) }
-                        lastPoint = nil; dragMoved = false
-                    }
-                )
-                .padding(.horizontal)
-                .padding(.bottom, 16)
+        }
+        .buttonStyle(PressButtonStyle(scale: 0.90))
+    }
+
+    // MARK: Quick actions
+
+    private var quickActions: some View {
+        HStack(spacing: 14) {
+            quickAction("arrow.uturn.backward", "Geri") {
+                sendKey("back")
             }
-            .padding(.top, 20)
+            quickAction("house.fill", "Ana Ekran") {
+                sendKey("home")
+            }
+            quickAction("line.3.horizontal", "Menü") {
+                hideKeyboard()
+                showSettings = true
+            }
         }
     }
 
-    var appVersionText: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        return "Sürüm: \(v) (\(b))"
+    private func quickAction(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: {
+            Haptics.tap()
+            action()
+        }) {
+            VStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 62, height: 62)
+                    .glassCircle()
+                Text(label)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(PTMYTheme.muted)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressButtonStyle(scale: 0.93))
     }
 
-    func hideKeyboard() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+    // MARK: Bottom dock
 
-    func connect() {
-        guard let url = baseURL?.appendingPathComponent("health") else { status = "GeÃƒÂ§ersiz IP"; connected = false; return }
-        status = "BaÃ„Å¸lanÃ„Â±yor..."
-        var req = URLRequest(url: url); req.timeoutInterval = 3
-        URLSession.shared.dataTask(with: req) { _, resp, err in
+    private var bottomDock: some View {
+        HStack(spacing: 14) {
+            dockButton(icon: "keyboard.fill", title: "Metin", subtitle: "Yazı gönder", primary: true) {
+                hideKeyboard()
+                showText = true
+            }
+            dockButton(icon: "hand.draw.fill", title: "Touchpad", subtitle: "Fare & tık", primary: false) {
+                hideKeyboard()
+                showPad = true
+            }
+        }
+    }
+
+    private func dockButton(icon: String, title: String, subtitle: String, primary: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: {
+            Haptics.tap()
+            action()
+        }) {
+            HStack(spacing: 11) {
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 42, height: 42)
+                    .background(Circle().fill(Color.white.opacity(0.16)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Color.white.opacity(0.72))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 13)
+            .frame(maxWidth: .infinity)
+            .frame(height: 76)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(primary ? AnyShapeStyle(PTMYTheme.accentGradient) : AnyShapeStyle(PTMYTheme.cardFill))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(Color.white.opacity(primary ? 0.22 : 0.14), lineWidth: 1)
+            )
+            .shadow(color: primary ? PTMYTheme.teal.opacity(0.42) : Color.black.opacity(0.28), radius: 14, x: 0, y: 8)
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(PressButtonStyle(scale: 0.95))
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        Text(status)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(connected ? PTMYTheme.muted : PTMYTheme.warning)
+            .lineLimit(1)
+            .padding(.top, 8)
+    }
+
+    // MARK: Settings sheet
+
+    private var settingsSheet: some View {
+        ZStack {
+            AmbientBackground()
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    SheetHeader(title: "Bağlantı", subtitle: "Cihaz ve ağ ayarları") {
+                        hideKeyboard()
+                        showSettings = false
+                    }
+                    connectionCard
+                    scanButton
+                    if !discovery.devices.isEmpty {
+                        deviceList
+                    }
+                    manualCard
+                    infoCard
+                }
+                .padding(20)
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var connectionCard: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill((connected ? PTMYTheme.success : PTMYTheme.warning).opacity(0.18))
+                    .frame(width: 46, height: 46)
+                Image(systemName: connected ? "wifi" : "wifi.slash")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(connected ? PTMYTheme.success : PTMYTheme.warning)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(connected ? "Bağlı" : "Bağlı değil")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.white)
+                Text(connected ? "\(host):8765" : "Aynı Wi-Fi ağındaki cihazı seçin")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(PTMYTheme.muted)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .glassCard(24)
+    }
+
+    private var scanButton: some View {
+        Button(action: {
+            Haptics.soft()
+            discovery.scan()
+        }) {
+            HStack(spacing: 10) {
+                if discovery.scanning {
+                    ProgressView()
+                        .progressViewStyle(.circular)
+                        .tint(.white)
+                        .scaleEffect(0.9)
+                } else {
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                Text(discovery.scanning ? "Taranıyor..." : "Cihazları Tara")
+                    .font(.system(size: 16, weight: .bold))
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .background(RoundedRectangle(cornerRadius: 27, style: .continuous).fill(PTMYTheme.accentGradient))
+            .shadow(color: PTMYTheme.teal.opacity(0.38), radius: 12, x: 0, y: 6)
+            .contentShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+        }
+        .buttonStyle(PressButtonStyle(scale: 0.97))
+        .disabled(discovery.scanning)
+        .opacity(discovery.scanning ? 0.75 : 1.0)
+    }
+
+    private var deviceList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("BULUNAN CİHAZLAR")
+            ForEach(discovery.devices) { device in
+                Button(action: {
+                    Haptics.soft()
+                    host = device.host
+                    deviceName = device.name
+                    connect(to: device.host)
+                }) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "tv.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(PTMYTheme.cyan)
+                            .frame(width: 38, height: 38)
+                            .background(Circle().fill(Color.white.opacity(0.08)))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(device.name)
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                            Text(device.host)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(PTMYTheme.muted)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(PTMYTheme.muted)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.06)))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+                    .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(PressButtonStyle(scale: 0.97))
+            }
+        }
+    }
+
+    private var manualCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("MANUEL ADRES")
+            HStack(spacing: 10) {
+                TextField("192.168.1.7", text: $host)
+                    .keyboardType(.numbersAndPunctuation)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .foregroundColor(.white)
+                    .font(.system(size: 16, weight: .medium))
+                    .padding(.horizontal, 14)
+                    .frame(height: 50)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.08)))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                Button(action: {
+                    hideKeyboard()
+                    deviceName = ""
+                    connect()
+                }) {
+                    Text("Bağlan")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 18)
+                        .frame(height: 50)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(PTMYTheme.accentGradient))
+                        .shadow(color: PTMYTheme.teal.opacity(0.35), radius: 10, x: 0, y: 5)
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(PressButtonStyle(scale: 0.95))
+            }
+        }
+    }
+
+    private var infoCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("BİLGİ")
+            infoRow("wifi", "Box ile iPhone aynı Wi-Fi ağında olmalı.")
+            infoRow("accessibility", "Box'ta PTMY Remote erişilebilirlik servisi açık olmalı.")
+            infoRow("lock.shield.fill", "Tüm veriler yalnızca yerel ağınızda kalır.")
+            Text(appVersionText)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(PTMYTheme.muted)
+                .padding(.top, 2)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(24)
+    }
+
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .bold))
+            .kerning(1.2)
+            .foregroundColor(PTMYTheme.muted)
+    }
+
+    private func infoRow(_ icon: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(PTMYTheme.cyan)
+                .frame(width: 20)
+            Text(text)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(Color.white.opacity(0.82))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: Text sheet
+
+    private var textSheet: some View {
+        ZStack {
+            AmbientBackground()
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 16) {
+                    SheetHeader(title: "Metin Gönder", subtitle: "Box'taki odaklı alana yazılır") {
+                        hideKeyboard()
+                        showText = false
+                    }
+                    ZStack(alignment: .topLeading) {
+                        if text.isEmpty {
+                            Text("Bir şeyler yazın...")
+                                .font(.system(size: 18, weight: .regular))
+                                .foregroundColor(PTMYTheme.muted.opacity(0.75))
+                                .padding(.top, 18)
+                                .padding(.leading, 20)
+                                .allowsHitTesting(false)
+                        }
+                        TextEditor(text: $text)
+                            .font(.system(size: 18, weight: .regular))
+                            .foregroundColor(.white)
+                            .modifier(ClearTextEditorBackground())
+                            .padding(8)
+                            .frame(minHeight: 150)
+                    }
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+
+                    HStack(spacing: 12) {
+                        sheetButton(icon: "paperplane.fill", title: "Gönder", primary: true) {
+                            sendText()
+                        }
+                        sheetButton(icon: "doc.on.clipboard.fill", title: "Yapıştır+Gönder", primary: false) {
+                            pasteAndSend()
+                        }
+                    }
+                    HStack(spacing: 12) {
+                        sheetButton(icon: "delete.left.fill", title: "Sil", primary: false) {
+                            sendKey("backspace")
+                        }
+                        sheetButton(icon: "return", title: "Enter", primary: false) {
+                            sendKey("enter")
+                        }
+                    }
+                    Text(status)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(PTMYTheme.muted)
+                        .padding(.top, 4)
+                }
+                .padding(20)
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func sheetButton(icon: String, title: String, primary: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: {
+            Haptics.tap()
+            action()
+        }) {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .bold))
+                Text(title)
+                    .font(.system(size: 16, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 56)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(primary ? AnyShapeStyle(PTMYTheme.accentGradient) : AnyShapeStyle(Color.white.opacity(0.09)))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(primary ? 0.0 : 0.12), lineWidth: 1)
+            )
+            .shadow(color: primary ? PTMYTheme.teal.opacity(0.38) : Color.clear, radius: 12, x: 0, y: 6)
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(PressButtonStyle(scale: 0.96))
+    }
+
+    // MARK: Touchpad sheet
+
+    private var padSheet: some View {
+        ZStack {
+            AmbientBackground()
+            VStack(spacing: 16) {
+                SheetHeader(title: "Touchpad", subtitle: "Sürükle: hareket • Tek dokun: tıkla") {
+                    showPad = false
+                }
+                ZStack {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [Color.white.opacity(0.10), Color.white.opacity(0.035)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .strokeBorder(PTMYTheme.glassStroke, lineWidth: 1)
+                    VStack(spacing: 10) {
+                        Image(systemName: "hand.draw.fill")
+                            .font(.system(size: 42, weight: .regular))
+                            .foregroundColor(Color.white.opacity(0.20))
+                        Text("Sürükle ve bırak")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(Color.white.opacity(0.35))
+                    }
+                    .allowsHitTesting(false)
+                    Circle()
+                        .stroke(PTMYTheme.cyan, lineWidth: 2)
+                        .frame(width: 72, height: 72)
+                        .scaleEffect(pulseScale)
+                        .opacity(pulseOpacity)
+                        .allowsHitTesting(false)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            if let last = lastPoint {
+                                let dx = Int((value.location.x - last.x) * 2)
+                                let dy = Int((value.location.y - last.y) * 2)
+                                if abs(dx) > 1 || abs(dy) > 1 {
+                                    dragMoved = true
+                                    sendMouse(dx: dx, dy: dy, click: false)
+                                }
+                            } else {
+                                dragMoved = false
+                            }
+                            lastPoint = value.location
+                        }
+                        .onEnded { _ in
+                            if !dragMoved {
+                                sendMouse(dx: 0, dy: 0, click: true)
+                                triggerPulse()
+                            }
+                            lastPoint = nil
+                            dragMoved = false
+                        }
+                )
+            }
+            .padding(20)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func triggerPulse() {
+        pulseScale = 0.6
+        pulseOpacity = 0.9
+        withAnimation(.easeOut(duration: 0.4)) {
+            pulseScale = 1.9
+            pulseOpacity = 0.0
+        }
+    }
+
+    // MARK: Version
+
+    private var appVersionText: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "PTMY Remote sürüm \(version) (\(build))"
+    }
+
+    // MARK: Lifecycle / network
+
+    private func setup() {
+        discovery.onFound = { device in
             DispatchQueue.main.async {
-                if let err = err { status = "BaÃ„Å¸lanamadÃ„Â±: \(err.localizedDescription)"; connected = false; return }
-                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-                if code == 200 { status = "BaÃ„Å¸landÃ„Â±"; connected = true; showSettings = false }
-                else { status = "YanÃ„Â±t: \(code)"; connected = false }
+                if !self.connected && !self.didAutoConnect {
+                    self.didAutoConnect = true
+                    self.host = device.host
+                    self.deviceName = device.name
+                    self.connect(to: device.host)
+                }
+            }
+        }
+        connect()
+        if !didAutoScan {
+            didAutoScan = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                discovery.scan()
+            }
+        }
+    }
+
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
+    private func baseURL() -> URL? {
+        let value = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty { return nil }
+        if value.hasPrefix("http://") || value.hasPrefix("https://") {
+            return URL(string: value)
+        }
+        return URL(string: "http://\(value):8765")
+    }
+
+    private func connect(to rawHost: String? = nil) {
+        let value = (rawHost ?? host).trimmingCharacters(in: .whitespacesAndNewlines)
+        if rawHost != nil {
+            host = value
+        }
+        let base: URL?
+        if value.hasPrefix("http://") || value.hasPrefix("https://") {
+            base = URL(string: value)
+        } else if value.isEmpty {
+            base = nil
+        } else {
+            base = URL(string: "http://\(value):8765")
+        }
+        guard let health = base?.appendingPathComponent("health") else {
+            status = "Geçersiz adres"
+            connected = false
+            return
+        }
+        status = "Bağlanıyor..."
+        var request = URLRequest(url: health)
+        request.timeoutInterval = 3
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: request) { _, response, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    self.status = "Bağlanamadı: \(error.localizedDescription)"
+                    self.connected = false
+                    return
+                }
+                let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+                if code == 200 {
+                    self.status = "Bağlandı"
+                    self.connected = true
+                    Haptics.success()
+                } else {
+                    self.status = "Yanıt: \(code)"
+                    self.connected = false
+                }
             }
         }.resume()
     }
 
-    func sendText() { hideKeyboard(); guard let url = baseURL?.appendingPathComponent("send") else { status = "Ãƒâ€“nce baÃ„Å¸lan"; return }; var req = URLRequest(url: url); req.httpMethod = "POST"; req.httpBody = text.data(using: .utf8); URLSession.shared.dataTask(with: req) { _,_,err in DispatchQueue.main.async { status = err == nil ? "GÃƒÂ¶nderildi" : "Hata: \(err!.localizedDescription)" } }.resume() }
-    func pasteAndSend() { let v = UIPasteboard.general.string ?? ""; if v.isEmpty { status = "Pano boÃ…Å¸"; return }; text = v; sendText() }
-    func sendKey(_ key: String) { hideKeyboard(); guard let url = baseURL?.appendingPathComponent("key") else { status = "Ãƒâ€“nce baÃ„Å¸lan"; return }; var req = URLRequest(url: url); req.httpMethod = "POST"; req.httpBody = key.data(using: .utf8); URLSession.shared.dataTask(with: req) { _,_,_ in DispatchQueue.main.async { status = "TuÃ…Å¸: \(key)" } }.resume() }
-    func sendMouse(dx: Int, dy: Int, click: Bool) {
-        if click { hideKeyboard() }
-        guard let base = baseURL else { return }
-        var comps = URLComponents(url: base.appendingPathComponent("mouse"), resolvingAgainstBaseURL: false)
-        comps?.queryItems = [
+    private func sendText() {
+        hideKeyboard()
+        guard let base = baseURL() else {
+            status = "Önce bağlanın"
+            return
+        }
+        var request = URLRequest(url: base.appendingPathComponent("send"))
+        request.httpMethod = "POST"
+        request.httpBody = text.data(using: .utf8)
+        request.timeoutInterval = 4
+        status = "Gönderiliyor..."
+        URLSession.shared.dataTask(with: request) { _, _, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    self.status = "Hata: \(error.localizedDescription)"
+                } else {
+                    self.status = "Gönderildi"
+                    Haptics.success()
+                }
+            }
+        }.resume()
+    }
+
+    private func pasteAndSend() {
+        let value = UIPasteboard.general.string ?? ""
+        if value.isEmpty {
+            status = "Pano boş"
+            return
+        }
+        text = value
+        sendText()
+    }
+
+    private func sendKey(_ key: String) {
+        hideKeyboard()
+        guard let base = baseURL() else {
+            status = "Önce bağlanın"
+            return
+        }
+        var request = URLRequest(url: base.appendingPathComponent("key"))
+        request.httpMethod = "POST"
+        request.httpBody = key.data(using: .utf8)
+        request.timeoutInterval = 4
+        URLSession.shared.dataTask(with: request) { _, _, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    self.status = "Hata: \(error.localizedDescription)"
+                } else {
+                    self.status = "Tuş: \(key)"
+                }
+            }
+        }.resume()
+    }
+
+    private func sendMouse(dx: Int, dy: Int, click: Bool) {
+        guard let base = baseURL() else { return }
+        var components = URLComponents(url: base.appendingPathComponent("mouse"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [
             URLQueryItem(name: "dx", value: String(dx)),
             URLQueryItem(name: "dy", value: String(dy)),
             URLQueryItem(name: "click", value: click ? "1" : "0")
         ]
-        guard let url = comps?.url else { return }
-        var req = URLRequest(url: url)
-        req.httpMethod = "GET"
-        URLSession.shared.dataTask(with: req) { _, _, _ in }.resume()
-        if click { DispatchQueue.main.async { self.status = "TÃ„Â±k" } }
+        guard let url = components?.url else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 2
+        URLSession.shared.dataTask(with: request) { _, _, _ in }.resume()
+        if click {
+            Haptics.tap()
+            status = "Tık"
+        }
+    }
+}
+
+// MARK: - D-Pad
+
+struct DPadView: View {
+    let size: CGFloat
+    let onKey: (String) -> Void
+
+    var body: some View {
+        let arrow = size * 0.235
+        let ok = size * 0.36
+        return ZStack {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.11), Color.white.opacity(0.035)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(Circle().strokeBorder(PTMYTheme.glassStroke, lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.45), radius: 26, x: 0, y: 14)
+
+            Circle()
+                .stroke(PTMYTheme.cyan.opacity(0.10), lineWidth: 14)
+                .blur(radius: 10)
+                .padding(size * 0.10)
+
+            arrowButton("chevron.up", key: "up", size: arrow)
+                .offset(y: -(size * 0.325))
+            arrowButton("chevron.down", key: "down", size: arrow)
+                .offset(y: size * 0.325)
+            arrowButton("chevron.left", key: "left", size: arrow)
+                .offset(x: -(size * 0.325))
+            arrowButton("chevron.right", key: "right", size: arrow)
+                .offset(x: size * 0.325)
+
+            okButton(size: ok)
+        }
+        .frame(width: size, height: size)
+    }
+
+    private func arrowButton(_ icon: String, key: String, size: CGFloat) -> some View {
+        Button(action: {
+            Haptics.tap()
+            onKey(key)
+        }) {
+            Image(systemName: icon)
+                .font(.system(size: size * 0.40, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: size, height: size)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressButtonStyle())
+        .glassCircle()
+    }
+
+    private func okButton(size: CGFloat) -> some View {
+        Button(action: {
+            Haptics.tap()
+            onKey("ok")
+        }) {
+            Text("OK")
+                .font(.system(size: size * 0.25, weight: .heavy, design: .rounded))
+                .foregroundColor(.white)
+                .frame(width: size, height: size)
+                .background(Circle().fill(PTMYTheme.okGradient))
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
+                .shadow(color: PTMYTheme.teal.opacity(0.55), radius: 18, x: 0, y: 8)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressButtonStyle(scale: 0.90))
     }
 }

@@ -31,5 +31,5 @@ KS="$BUILD/debug.keystore"
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 fi
-"$APKSIGNER" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android --out "$BUILD/zank-kb.apk" "$BUILD/app-unsigned.apk"
-echo "Built $BUILD/zank-kb.apk"
+"$APKSIGNER" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android --out "$BUILD/ptmy-remote.apk" "$BUILD/app-unsigned.apk"
+echo "Built $BUILD/ptmy-remote.apk"
