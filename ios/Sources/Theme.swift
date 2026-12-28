@@ -157,6 +157,32 @@ struct AmbientBackground: View {
     }
 }
 
+// MARK: - Adaptive canvas
+
+/// Lays out its content on a fixed design canvas (390×844) and scales the whole
+/// canvas uniformly so it always fits any iPhone screen without overflowing.
+struct ScaledCanvas<Content: View>: View {
+    let designWidth: CGFloat
+    let designHeight: CGFloat
+    let content: Content
+
+    init(designWidth: CGFloat = 390, designHeight: CGFloat = 844, @ViewBuilder content: () -> Content) {
+        self.designWidth = designWidth
+        self.designHeight = designHeight
+        self.content = content()
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let scale = min(geo.size.width / designWidth, geo.size.height / designHeight)
+            content
+                .frame(width: designWidth, height: designHeight)
+                .scaleEffect(scale, anchor: .center)
+                .frame(width: geo.size.width, height: geo.size.height)
+        }
+    }
+}
+
 // MARK: - Text editor background
 
 struct ClearTextEditorBackground: ViewModifier {

@@ -111,26 +111,8 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             AmbientBackground()
-            GeometryReader { geo in
-                let width = geo.size.width
-                let height = geo.size.height
-                let dpad = min(min(width * 0.80, height * 0.46), 350.0)
-                VStack(spacing: 0) {
-                    topBar
-                    Spacer(minLength: 6)
-                    DPadView(size: dpad, onKey: { key in sendKey(key) })
-                    Spacer(minLength: 6)
-                    volumeRocker
-                    Spacer(minLength: 10)
-                    quickActions
-                    Spacer(minLength: 10)
-                    bottomDock
-                    footer
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 8)
-                .frame(width: width, height: height)
+            ScaledCanvas {
+                mainCanvas
             }
         }
         .preferredColorScheme(.dark)
@@ -138,6 +120,25 @@ struct ContentView: View {
         .sheet(isPresented: $showText) { textSheet }
         .sheet(isPresented: $showPad) { padSheet }
         .onAppear { setup() }
+    }
+
+    private var mainCanvas: some View {
+        VStack(spacing: 0) {
+            topBar
+            Spacer(minLength: 0)
+            DPadView(size: 326, onKey: { key in sendKey(key) })
+            Spacer(minLength: 0)
+            volumeRocker
+            Spacer(minLength: 0)
+            quickActions
+            Spacer(minLength: 0)
+            bottomDock
+            footer
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .frame(width: 390, height: 844)
     }
 
     // MARK: Top bar
@@ -157,11 +158,15 @@ struct ContentView: View {
                 Text("PTMY Remote")
                     .font(.system(size: 21, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Text(connectionSubtitle)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(PTMYTheme.muted)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
+            .layoutPriority(1)
             Spacer(minLength: 6)
             Button(action: {
                 Haptics.soft()
@@ -342,22 +347,25 @@ struct ContentView: View {
     private var settingsSheet: some View {
         ZStack {
             AmbientBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 16) {
-                    SheetHeader(title: T("settings_title"), subtitle: T("settings_subtitle")) {
-                        hideKeyboard()
-                        showSettings = false
+            ScaledCanvas {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        SheetHeader(title: T("settings_title"), subtitle: T("settings_subtitle")) {
+                            hideKeyboard()
+                            showSettings = false
+                        }
+                        connectionCard
+                        scanButton
+                        if !discovery.devices.isEmpty {
+                            deviceList
+                        }
+                        manualCard
+                        languageCard
+                        infoCard
                     }
-                    connectionCard
-                    scanButton
-                    if !discovery.devices.isEmpty {
-                        deviceList
-                    }
-                    manualCard
-                    languageCard
-                    infoCard
+                    .padding(20)
                 }
-                .padding(20)
+                .frame(width: 390, height: 844)
             }
         }
         .preferredColorScheme(.dark)
@@ -579,53 +587,56 @@ struct ContentView: View {
     private var textSheet: some View {
         ZStack {
             AmbientBackground()
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
-                    SheetHeader(title: T("text_title"), subtitle: T("text_subtitle")) {
-                        hideKeyboard()
-                        showText = false
-                    }
-                    ZStack(alignment: .topLeading) {
-                        if text.isEmpty {
-                            Text(T("text_placeholder"))
+            ScaledCanvas {
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 16) {
+                        SheetHeader(title: T("text_title"), subtitle: T("text_subtitle")) {
+                            hideKeyboard()
+                            showText = false
+                        }
+                        ZStack(alignment: .topLeading) {
+                            if text.isEmpty {
+                                Text(T("text_placeholder"))
+                                    .font(.system(size: 18, weight: .regular))
+                                    .foregroundColor(PTMYTheme.muted.opacity(0.75))
+                                    .padding(.top, 18)
+                                    .padding(.leading, 20)
+                                    .allowsHitTesting(false)
+                            }
+                            TextEditor(text: $text)
                                 .font(.system(size: 18, weight: .regular))
-                                .foregroundColor(PTMYTheme.muted.opacity(0.75))
-                                .padding(.top, 18)
-                                .padding(.leading, 20)
-                                .allowsHitTesting(false)
+                                .foregroundColor(.white)
+                                .modifier(ClearTextEditorBackground())
+                                .padding(8)
+                                .frame(minHeight: 150)
                         }
-                        TextEditor(text: $text)
-                            .font(.system(size: 18, weight: .regular))
-                            .foregroundColor(.white)
-                            .modifier(ClearTextEditorBackground())
-                            .padding(8)
-                            .frame(minHeight: 150)
-                    }
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
 
-                    HStack(spacing: 12) {
-                        sheetButton(icon: "paperplane.fill", title: T("send"), primary: true) {
-                            sendText()
+                        HStack(spacing: 12) {
+                            sheetButton(icon: "paperplane.fill", title: T("send"), primary: true) {
+                                sendText()
+                            }
+                            sheetButton(icon: "doc.on.clipboard.fill", title: T("paste_send"), primary: false) {
+                                pasteAndSend()
+                            }
                         }
-                        sheetButton(icon: "doc.on.clipboard.fill", title: T("paste_send"), primary: false) {
-                            pasteAndSend()
+                        HStack(spacing: 12) {
+                            sheetButton(icon: "delete.left.fill", title: T("delete"), primary: false) {
+                                sendKey("backspace")
+                            }
+                            sheetButton(icon: "return", title: T("enter"), primary: false) {
+                                sendKey("enter")
+                            }
                         }
+                        Text(status.isEmpty ? T("status_ready") : status)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(PTMYTheme.muted)
+                            .padding(.top, 4)
                     }
-                    HStack(spacing: 12) {
-                        sheetButton(icon: "delete.left.fill", title: T("delete"), primary: false) {
-                            sendKey("backspace")
-                        }
-                        sheetButton(icon: "return", title: T("enter"), primary: false) {
-                            sendKey("enter")
-                        }
-                    }
-                    Text(status.isEmpty ? T("status_ready") : status)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(PTMYTheme.muted)
-                        .padding(.top, 4)
+                    .padding(20)
                 }
-                .padding(20)
+                .frame(width: 390, height: 844)
             }
         }
         .preferredColorScheme(.dark)
@@ -666,6 +677,7 @@ struct ContentView: View {
     private var padSheet: some View {
         ZStack {
             AmbientBackground()
+            ScaledCanvas {
             VStack(spacing: 16) {
                 SheetHeader(title: T("touchpad"), subtitle: T("pad_hint")) {
                     showPad = false
@@ -723,6 +735,8 @@ struct ContentView: View {
                 )
             }
             .padding(20)
+            .frame(width: 390, height: 844)
+            }
         }
         .preferredColorScheme(.dark)
     }
