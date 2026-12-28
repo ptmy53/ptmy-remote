@@ -79,32 +79,48 @@ struct PressButtonStyle: ButtonStyle {
 // MARK: - Liquid Glass helpers (iOS 26+ with material fallback)
 
 extension View {
+    func fallbackCard(_ radius: CGFloat) -> some View {
+        self
+            .background(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(PTMYTheme.cardFill)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(PTMYTheme.glassStroke, lineWidth: 1)
+            )
+    }
+
+    func fallbackCircle() -> some View {
+        self
+            .background(Circle().fill(PTMYTheme.cardFill))
+            .overlay(Circle().strokeBorder(PTMYTheme.glassStroke, lineWidth: 1))
+    }
+
     @ViewBuilder
     func glassCard(_ radius: CGFloat = 28) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
         } else {
-            self
-                .background(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(PTMYTheme.cardFill)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(PTMYTheme.glassStroke, lineWidth: 1)
-                )
+            self.fallbackCard(radius)
         }
+        #else
+        self.fallbackCard(radius)
+        #endif
     }
 
     @ViewBuilder
     func glassCircle() -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             self.glassEffect(.regular, in: Circle())
         } else {
-            self
-                .background(Circle().fill(PTMYTheme.cardFill))
-                .overlay(Circle().strokeBorder(PTMYTheme.glassStroke, lineWidth: 1))
+            self.fallbackCircle()
         }
+        #else
+        self.fallbackCircle()
+        #endif
     }
 }
 
