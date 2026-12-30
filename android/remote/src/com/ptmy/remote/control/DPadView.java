@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.view.HapticFeedbackConstants;
@@ -62,6 +63,11 @@ public class DPadView extends View {
         paint.setColor(Color.argb(50, 255, 255, 255));
         canvas.drawCircle(cx, cy, r, paint);
 
+        // Inner hairline ring (premium bezel accent)
+        paint.setStrokeWidth(dp(1.4f));
+        paint.setColor(Color.argb(36, 125, 211, 252));
+        canvas.drawCircle(cx, cy, r * 0.90f, paint);
+
         // Inner glow ring
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(radius * 0.07f);
@@ -112,6 +118,11 @@ public class DPadView extends View {
         ok.setColor(Color.argb(115, 255, 255, 255));
         canvas.drawCircle(cx, cy, drawR, ok);
 
+        Paint gl = new Paint(Paint.ANTI_ALIAS_FLAG);
+        gl.setStyle(Paint.Style.FILL);
+        gl.setColor(Color.argb(46, 255, 255, 255));
+        canvas.drawOval(new RectF(cx - drawR * 0.55f, cy - drawR * 0.78f, cx + drawR * 0.55f, cy - drawR * 0.18f), gl);
+
         Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         tp.setColor(Color.WHITE);
         tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
@@ -119,6 +130,13 @@ public class DPadView extends View {
         tp.setTextSize(okR * 0.64f);
         Paint.FontMetrics fm = tp.getFontMetrics();
         canvas.drawText("OK", cx, cy - (fm.ascent + fm.descent) / 2f, tp);
+
+        // Soft outer halo around the OK button
+        ok.setShader(null);
+        ok.setStyle(Paint.Style.STROKE);
+        ok.setStrokeWidth(dp(2f));
+        ok.setColor(Color.argb(42, 103, 232, 249));
+        canvas.drawCircle(cx, cy, okR + dp(11), ok);
     }
 
     private String hit(float x, float y) {

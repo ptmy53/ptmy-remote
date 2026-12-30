@@ -37,6 +37,8 @@ public final class L {
         m.put("back", "Geri");
         m.put("home", "Ana Ekran");
         m.put("menu", "Menü");
+        m.put("recents", "Son Uyg.");
+        m.put("volume", "Ses");
         m.put("settings", "Ayarlar");
         m.put("ok", "OK");
         m.put("volume_minus", "Ses −");
@@ -114,6 +116,8 @@ public final class L {
         m.put("back", "Back");
         m.put("home", "Home");
         m.put("menu", "Menu");
+        m.put("recents", "Recents");
+        m.put("volume", "Volume");
         m.put("settings", "Settings");
         m.put("ok", "OK");
         m.put("volume_minus", "Volume −");
@@ -191,6 +195,8 @@ public final class L {
         m.put("back", "Zurück");
         m.put("home", "Start");
         m.put("menu", "Menü");
+        m.put("recents", "Zuletzt");
+        m.put("volume", "Lautstärke");
         m.put("settings", "Einstellungen");
         m.put("ok", "OK");
         m.put("volume_minus", "Lautstärke −");
@@ -268,6 +274,8 @@ public final class L {
         m.put("back", "Atrás");
         m.put("home", "Inicio");
         m.put("menu", "Menú");
+        m.put("recents", "Recientes");
+        m.put("volume", "Volumen");
         m.put("settings", "Ajustes");
         m.put("ok", "OK");
         m.put("volume_minus", "Volumen −");
@@ -345,6 +353,8 @@ public final class L {
         m.put("back", "返回");
         m.put("home", "主页");
         m.put("menu", "菜单");
+        m.put("recents", "最近任务");
+        m.put("volume", "音量");
         m.put("settings", "设置");
         m.put("ok", "OK");
         m.put("volume_minus", "音量 −");
@@ -422,6 +432,8 @@ public final class L {
         m.put("back", "वापस");
         m.put("home", "होम");
         m.put("menu", "मेन्यू");
+        m.put("recents", "हालिया");
+        m.put("volume", "वॉल्यूम");
         m.put("settings", "सेटिंग्स");
         m.put("ok", "OK");
         m.put("volume_minus", "वॉल्यूम −");
@@ -499,6 +511,8 @@ public final class L {
         m.put("back", "Назад");
         m.put("home", "Домой");
         m.put("menu", "Меню");
+        m.put("recents", "Недавние");
+        m.put("volume", "Громкость");
         m.put("settings", "Настройки");
         m.put("ok", "OK");
         m.put("volume_minus", "Громкость −");

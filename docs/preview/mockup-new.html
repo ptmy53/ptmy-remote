@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PTMY Remote — UI</title>
+<style>
+  :root{
+    --bg1:#090e17; --bg2:#13172e; --bg3:#0b1626;
+    --muted:#99a8bd; --cyan:#22d3ee; --teal:#0db89e; --blue:#1a80f5; --green:#34d399; --amber:#fbbf24;
+    --card:rgba(255,255,255,.07); --stroke:rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  html,body{width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;color:#fff}
+  body{
+    background:
+      radial-gradient(420px 420px at 12% -6%,rgba(34,211,238,.30),transparent 70%),
+      radial-gradient(460px 460px at 100% 108%,rgba(16,185,129,.30),transparent 70%),
+      radial-gradient(360px 360px at 88% 42%,rgba(26,128,245,.20),transparent 70%),
+      linear-gradient(175deg,var(--bg1) 0%,var(--bg2) 48%,var(--bg3) 100%);
+    width:390px;height:844px;position:relative;
+  }
+  .safe{position:absolute;inset:0;padding:54px 20px 26px;display:flex;flex-direction:column;align-items:center}
+  .glass{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.045));border:1px solid var(--stroke);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .pill{background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.045));border:1px solid var(--stroke)}
+  .header{width:100%;display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .logo img{width:44px;height:44px;border-radius:13px;display:block;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+  .title{font-size:21px;font-weight:800;letter-spacing:-.02em}
+  .sub{font-size:12px;color:var(--muted);font-weight:500;margin-top:1px}
+  .status{margin-left:auto;height:38px;border-radius:19px;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(52,211,153,.8)}
+  .spacer{flex:1}
+  /* D-Pad */
+  .dpad{width:312px;height:312px;border-radius:50%;position:relative;background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.035));border:1px solid var(--stroke);box-shadow:0 24px 50px rgba(0,0,0,.45)}
+  .dpad:before{content:"";position:absolute;inset:22%;border-radius:50%;border:14px solid rgba(34,211,238,.10);filter:blur(4px)}
+  .arrow{position:absolute;width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid var(--stroke)}
+  .arrow.up{top:10px;left:50%;transform:translateX(-50%)}
+  .arrow.down{bottom:10px;left:50%;transform:translateX(-50%)}
+  .arrow.left{left:10px;top:50%;transform:translateY(-50%)}
+  .arrow.right{right:10px;top:50%;transform:translateY(-50%)}
+  .ok{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:112px;height:112px;border-radius:50%;background:linear-gradient(135deg,#67e8f9,#10b981);border:1px solid rgba(255,255,255,.38);display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:800;letter-spacing:.01em;box-shadow:0 16px 34px rgba(13,184,158,.55)}
+  /* volume */
+  .rocker{width:272px;height:58px;border-radius:29px;display:flex;align-items:center;overflow:hidden}
+  .rocker .rb{flex:1;height:100%;display:flex;align-items:center;justify-content:center}
+  .rocker .div{width:1px;height:24px;background:rgba(255,255,255,.14)}
+  /* quick actions */
+  .quick{width:100%;display:flex;gap:8px}
+  .qa{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .qa .circle{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid var(--stroke)}
+  .qa .lbl{font-size:11px;color:var(--muted);font-weight:500}
+  /* dock */
+  .dock{width:100%;display:flex;gap:14px}
+  .dockbtn{flex:1;height:76px;border-radius:24px;display:flex;align-items:center;gap:10px;padding:0 13px}
+  .dockbtn .ic{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .dockbtn .t{font-size:15px;font-weight:700;white-space:nowrap}
+  .dockbtn .s{font-size:11px;color:rgba(255,255,255,.72);font-weight:500;margin-top:1px;white-space:nowrap}
+  .primary{background:linear-gradient(135deg,#1a80f5,#0db89e);border:1px solid rgba(255,255,255,.25);box-shadow:0 14px 30px rgba(13,184,158,.45);position:relative;overflow:hidden}
+  .primary:after{content:"";position:absolute;top:-40%;left:8%;width:32%;height:180%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.30),transparent);transform:rotate(16deg)}
+  .hud{position:absolute;top:108px;left:50%;transform:translateX(-50%);height:56px;padding:0 16px;border-radius:28px;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.055));border:1px solid rgba(255,255,255,.17);box-shadow:0 14px 34px rgba(0,0,0,.45);z-index:9}
+  .hudic{display:inline-flex}
+  .hudlbl{font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--muted);display:block;line-height:1.1}
+  .hudval{font-size:22px;font-weight:800;line-height:1}
+  .hudbars{display:flex;gap:2.5px;align-items:center}
+  .hudbars i{display:block;width:5px;height:8px;border-radius:2px;background:rgba(255,255,255,.14)}
+  .hudbars i.on{background:linear-gradient(135deg,#1a80f5,#0db89e)}
+  .footer{font-size:12px;color:var(--muted);margin-top:8px;font-weight:500}
+  /* text & pad sheets */
+  .sheet{width:100%;flex:1;display:flex;flex-direction:column}
+  .sheetHead{display:flex;align-items:flex-start;gap:12px}
+  .sheetTitle{font-size:28px;font-weight:800;letter-spacing:-.02em}
+  .sheetSub{font-size:13px;color:var(--muted);font-weight:500;margin-top:3px}
+  .close{margin-left:auto;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.05));border:1px solid var(--stroke)}
+  .editor{width:100%;height:170px;border-radius:22px;padding:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:18px;line-height:1.45;color:#fff}
+  .editor .ph{color:rgba(153,168,189,.75)}
+  .btnrow{display:flex;gap:12px;width:100%}
+  .bigbtn{flex:1;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}
+  .ghost{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12)}
+  .touch{flex:1;width:100%;border-radius:28px;background:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid var(--stroke);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative}
+  .touch .hint{font-size:13px;color:rgba(255,255,255,.35);font-weight:500}
+  .ripple{position:absolute;width:72px;height:72px;border-radius:50%;border:2px solid rgba(34,211,238,.8);transform:scale(1.5);opacity:.6}
+  /* settings */
+  .section{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+  .card{width:100%;border-radius:24px;padding:16px}
+  .row{display:flex;align-items:center;gap:12px}
+  .connIcon{width:46px;height:46px;border-radius:50%;background:rgba(52,211,153,.18);display:flex;align-items:center;justify-content:center}
+  .scan{width:100%;height:54px;border-radius:27px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700}
+  .device{width:100%;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);padding:14px;display:flex;align-items:center;gap:12px}
+  .langrow{height:42px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px;font-weight:600}
+  .langrow.sel{background:rgba(255,255,255,.12)}
+  .manual{display:flex;gap:10px;width:100%}
+  .input{flex:1;height:50px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;padding:0 14px;font-size:16px;font-weight:500;color:#fff}
+  .btnSmall{height:50px;border-radius:16px;padding:0 18px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+  svg{display:block}
+</style>
+</head>
+<body>
+<script>
+const ICONS = {
+  dpad: `<span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><circle cx="12" cy="12" r="9.2"/><path d="M12 6.6l1.9 2.4h-3.8z" fill="currentColor" stroke="none"/><path d="M12 17.4l1.9-2.4h-3.8z" fill="currentColor" stroke="none"/><path d="M6.6 12l2.4-1.9v3.8z" fill="currentColor" stroke="none"/><path d="M17.4 12l-2.4-1.9v3.8z" fill="currentColor" stroke="none"/></svg></span>`,
+  mark: `<span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><circle cx="12" cy="12" r="9.2"/><path d="M12 6.6l1.9 2.4h-3.8z" fill="currentColor" stroke="none"/><path d="M12 17.4l1.9-2.4h-3.8z" fill="currentColor" stroke="none"/><path d="M6.6 12l2.4-1.9v3.8z" fill="currentColor" stroke="none"/><path d="M17.4 12l-2.4-1.9v3.8z" fill="currentColor" stroke="none"/></svg></span>`,
+  chevUp: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 14.5 12 8.5 18 14.5"/></svg>`,
+  chevDown: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9.5 12 15.5 18 9.5"/></svg>`,
+  chevLeft: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 6 8.5 12 14.5 18"/></svg>`,
+  chevRight: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 6 15.5 12 9.5 18"/></svg>`,
+  volDown: `<span style="display:inline-flex;width:22px;height:22px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span></span>`,
+  volMute: `<span style="display:inline-flex;width:22px;height:22px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg></span></span>`,
+  volUp: `<span style="display:inline-flex;width:22px;height:22px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></span></span>`,
+  back: `<span style="display:inline-flex;width:24px;height:24px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></span></span>`,
+  home: `<span style="display:inline-flex;width:24px;height:24px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span></span>`,
+  menu: `<span style="display:inline-flex;width:24px;height:24px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><circle cx="5" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg></span></span>`,
+  gear: `<span style="display:inline-flex;width:14px;height:14px;color:rgba(255,255,255,.7)"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span></span>`,
+  keyboard: `<span style="display:inline-flex;width:20px;height:20px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg></span></span>`,
+  touchpad: `<span style="display:inline-flex;width:20px;height:20px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="11" r="2.4"/><path d="M7.5 17.5a6 6 0 0 1 9 0"/></svg></span></span>`,
+  xmark: `<span style="display:inline-flex;width:15px;height:15px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></span></span>`,
+  send: `<span style="display:inline-flex;width:17px;height:17px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span></span>`,
+  paste: `<span style="display:inline-flex;width:17px;height:17px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span></span>`,
+  del: `<span style="display:inline-flex;width:17px;height:17px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></span></span>`,
+  enter: `<span style="display:inline-flex;width:17px;height:17px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></span></span>`,
+  wifi: `<span style="display:inline-flex;width:20px;height:20px;color:#34d399"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 20 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span></span>`,
+  scan: `<span style="display:inline-flex;width:17px;height:17px;color:#fff"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg></span></span>`,
+  tv: `<span style="display:inline-flex;width:17px;height:17px;color:#22d3ee"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></span></span>`,
+  globe: `<span style="display:inline-flex;width:14px;height:14px;color:#22d3ee"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span></span>`,
+  check: `<span style="display:inline-flex;width:19px;height:19px;color:#0db89e"><span class="ln" style="display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="19" height="19"><circle cx="12" cy="12" r="10"/><polyline points="8.5 12.5 11 15 16 9"/></svg></span></span>`
+};
+
+function header(){
+  return `<div class="header">
+    <div class="logo"><img src="appicon-a.png" alt="PTMY"></div>
+    <div><div class="title">PTMY Remote</div><div class="sub">PTMY Remote MIBOX3</div></div>
+    <div class="status pill"><span class="dot"></span><span>Bağlı</span>${ICONS.gear}</div>
+  </div>`;
+}
+
+const screens = {
+  main: () => `
+    <div class="safe">
+      ${header()}
+      <div class="hud">
+        <span class="hudic">${ICONS.volUp}</span>
+        <div><span class="hudlbl">SES</span><span class="hudval">8</span></div>
+        <div class="hudbars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="dpad">
+        <div class="arrow up">${ICONS.chevUp}</div>
+        <div class="arrow down">${ICONS.chevDown}</div>
+        <div class="arrow left">${ICONS.chevLeft}</div>
+        <div class="arrow right">${ICONS.chevRight}</div>
+        <div class="ok">OK</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="rocker glass">
+        <div class="rb">${ICONS.volDown}</div><div class="div"></div>
+        <div class="rb">${ICONS.volMute}</div><div class="div"></div>
+        <div class="rb">${ICONS.volUp}</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="quick">
+        <div class="qa"><div class="circle">${ICONS.back}</div><div class="lbl">Geri</div></div>
+        <div class="qa"><div class="circle">${ICONS.home}</div><div class="lbl">Ana Ekran</div></div>
+        <div class="qa"><div class="circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></div><div class="lbl">Son Uyg.</div></div>
+        <div class="qa"><div class="circle">${ICONS.menu}</div><div class="lbl">Menü</div></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="dock">
+        <div class="dockbtn primary"><div class="ic">${ICONS.keyboard}</div><div><div class="t">Metin</div><div class="s">Yazı gönder</div></div></div>
+        <div class="dockbtn glass"><div class="ic">${ICONS.touchpad}</div><div><div class="t">Touchpad</div><div class="s">Fare &amp; tık</div></div></div>
+      </div>
+      <div class="footer">Hazır</div>
+    </div>`,
+  text: () => `
+    <div class="safe">
+      <div class="sheet">
+        <div class="sheetHead">
+          <div><div class="sheetTitle">Metin Gönder</div><div class="sheetSub">Box'taki odaklı alana yazılır</div></div>
+          <div class="close">${ICONS.xmark}</div>
+        </div>
+        <div style="height:18px"></div>
+        <div class="editor"><span class="ph">Bir şeyler yazın...</span></div>
+        <div style="height:16px"></div>
+        <div class="btnrow">
+          <div class="bigbtn primary">${ICONS.send} Gönder</div>
+          <div class="bigbtn ghost">${ICONS.paste} Yapıştır+Gönder</div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="btnrow">
+          <div class="bigbtn ghost">${ICONS.del} Sil</div>
+          <div class="bigbtn ghost">${ICONS.enter} Enter</div>
+        </div>
+        <div style="height:18px"></div>
+        <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:500">Hazır</div>
+      </div>
+    </div>`,
+  touchpad: () => `
+    <div class="safe">
+      <div class="sheet">
+        <div class="sheetHead">
+          <div><div class="sheetTitle">Touchpad</div><div class="sheetSub">Sürükle: hareket • Tek dokun: tıkla</div></div>
+          <div class="close">${ICONS.xmark}</div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="touch">
+          <div style="opacity:.22">${ICONS.touchpad.replace('width="20" height="20"','width="44" height="44"')}</div>
+          <div class="hint">Sürükle ve bırak</div>
+          <div class="ripple"></div>
+        </div>
+      </div>
+    </div>`,
+  settings: () => `
+    <div class="safe" style="padding-bottom:20px">
+      <div class="sheet">
+        <div class="sheetHead">
+          <div><div class="sheetTitle">Bağlantı</div><div class="sheetSub">Cihaz ve ağ ayarları</div></div>
+          <div class="close">${ICONS.xmark}</div>
+        </div>
+        <div style="height:14px"></div>
+        <div class="card glass" style="display:flex;align-items:center;gap:12px">
+          <div class="connIcon">${ICONS.wifi}</div>
+          <div><div style="font-size:16px;font-weight:700">Bağlı</div><div style="font-size:12px;color:var(--muted);font-weight:500">192.168.1.9:8765</div></div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="scan primary">${ICONS.scan} Cihazları Tara</div>
+        <div style="height:14px"></div>
+        <div class="section">BULUNAN CİHAZLAR</div>
+        <div style="height:8px"></div>
+        <div class="device">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center">${ICONS.tv}</div>
+          <div style="flex:1"><div style="font-size:15px;font-weight:600">PTMY Remote MIBOX3</div><div style="font-size:12px;color:var(--muted)">192.168.1.9</div></div>
+          <div style="color:var(--muted)">›</div>
+        </div>
+        <div style="height:14px"></div>
+        <div class="section">MANUEL ADRES</div>
+        <div style="height:8px"></div>
+        <div class="manual">
+          <div class="input">192.168.1.9</div>
+          <div class="btnSmall primary">Bağlan</div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="card glass" style="padding:12px 14px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">${ICONS.globe}<span class="section">DİL</span></div>
+          <div class="langrow sel"><span>Türkçe</span>${ICONS.check}</div>
+          <div class="langrow"><span>English</span></div>
+          <div class="langrow"><span>Deutsch</span></div>
+          <div class="langrow"><span>Español</span></div>
+          <div class="langrow"><span>中文</span></div>
+          <div class="langrow"><span>हिन्दी</span></div>
+          <div class="langrow"><span>Русский</span></div>
+        </div>
+        <div style="height:10px"></div>
+        <div style="font-size:12px;color:var(--muted);font-weight:500">Sürüm: 1.8 (18)</div>
+      </div>
+    </div>`
+};
+const which = new URLSearchParams(location.search).get('screen') || 'main';
+document.body.innerHTML = screens[which] ? screens[which]() : screens.main();
+</script>
+</body>
+</html>

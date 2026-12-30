@@ -127,6 +127,8 @@ extension View {
 // MARK: - Ambient background
 
 struct AmbientBackground: View {
+    @State private var drift = false
+
     var body: some View {
         ZStack {
             LinearGradient(
@@ -135,10 +137,18 @@ struct AmbientBackground: View {
                 endPoint: .bottom
             )
             glow(color: PTMYTheme.cyan, opacity: 0.26, diameter: 440, x: -150, y: -330)
+                .offset(x: drift ? 26 : -24, y: drift ? 18 : -16)
             glow(color: PTMYTheme.emerald, opacity: 0.26, diameter: 480, x: 170, y: 340)
+                .offset(x: drift ? -26 : 24, y: drift ? -18 : 16)
             glow(color: PTMYTheme.blue, opacity: 0.20, diameter: 380, x: 130, y: -70)
+                .offset(x: drift ? -16 : 16, y: 0)
         }
         .ignoresSafeArea()
+        .onAppear {
+            withAnimation(.easeInOut(duration: 8.5).repeatForever(autoreverses: true)) {
+                drift = true
+            }
+        }
     }
 
     private func glow(color: Color, opacity: Double, diameter: CGFloat, x: CGFloat, y: CGFloat) -> some View {
@@ -154,6 +164,39 @@ struct AmbientBackground: View {
             .frame(width: diameter, height: diameter)
             .blur(radius: 26)
             .offset(x: x, y: y)
+    }
+}
+
+// MARK: - Shine overlay (Magic UI "shiny button" style)
+
+struct ShineOverlay: View {
+    var cornerRadius: CGFloat = 24
+    @State private var phase: CGFloat = -0.6
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let height = geo.size.height
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0), Color.white.opacity(0.24), Color.white.opacity(0)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(width: width * 0.42, height: height * 1.5)
+                .rotationEffect(.degrees(16))
+                .offset(x: phase * width, y: -height * 0.25)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .allowsHitTesting(false)
+        .onAppear {
+            phase = -0.6
+            withAnimation(.linear(duration: 3.2).repeatForever(autoreverses: false)) {
+                phase = 1.6
+            }
+        }
     }
 }
 

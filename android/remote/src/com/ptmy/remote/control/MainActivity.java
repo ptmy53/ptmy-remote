@@ -1,5 +1,6 @@
 package com.ptmy.remote.control;
 
+import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -8,14 +9,18 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -61,6 +66,15 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
     private TextView textDialogStatus;
 
     private AlertDialog padDialog;
+
+    private VolumeHudView volumeHud;
+    private int volumeLevel = 7;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable hideHudRunnable = new Runnable() {
+        public void run() {
+            if (volumeHud != null) volumeHud.hideHud();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -166,9 +180,13 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
                 new int[]{Color.parseColor("#061225"), Color.parseColor("#0B3A46"), Color.parseColor("#062B2A")});
         rootFrame.setBackground(bg);
 
-        // Decorative glows
-        rootFrame.addView(glowView(dp(400), Color.argb(56, 34, 211, 238), -dp(140), -dp(120)));
-        rootFrame.addView(glowView(dp(420), Color.argb(52, 16, 185, 129), screenW - dp(260), screenH - dp(320)));
+        // Decorative animated glows (slow aurora drift)
+        View glow1 = glowView(dp(400), Color.argb(56, 34, 211, 238), -dp(140), -dp(120));
+        View glow2 = glowView(dp(420), Color.argb(52, 16, 185, 129), screenW - dp(260), screenH - dp(320));
+        rootFrame.addView(glow1);
+        rootFrame.addView(glow2);
+        startGlowDrift(glow1, dp(36), dp(26), 7000L);
+        startGlowDrift(glow2, -dp(34), -dp(28), 9000L);
 
         int dpadSize = Math.min(screenW - dp(48), (int) (screenH * 0.44));
         if (dpadSize < dp(220)) dpadSize = dp(220);
@@ -200,12 +218,13 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
         rocker.setLayoutParams(rockerLp);
         content.addView(rocker);
 
-        // Quick actions
+        // Quick actions (4)
         LinearLayout quick = new LinearLayout(this);
         quick.setOrientation(LinearLayout.HORIZONTAL);
         quick.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         quick.addView(quickAction(R.drawable.ic_back, "back", false));
         quick.addView(quickAction(R.drawable.ic_home, "home", false));
+        quick.addView(quickAction(R.drawable.ic_recents, "recents", false));
         quick.addView(quickAction(R.drawable.ic_menu, "menu", true));
         LinearLayout.LayoutParams quickLp = (LinearLayout.LayoutParams) quick.getLayoutParams();
         quickLp.topMargin = dp(12);
@@ -240,7 +259,45 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
         content.addView(footerStatus);
 
         rootFrame.addView(content);
+
+        // Animated volume HUD (slides/fades in when volume keys are pressed)
+        volumeHud = new VolumeHudView(this);
+        FrameLayout.LayoutParams hudLp = new FrameLayout.LayoutParams(dp(230), dp(58));
+        hudLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        hudLp.topMargin = dp(70);
+        volumeHud.setLayoutParams(hudLp);
+        volumeHud.setLabel(L.t(this, "volume"));
+        rootFrame.addView(volumeHud);
+
         setContentView(rootFrame);
+    }
+
+    private void startGlowDrift(View v, float dx, float dy, long duration) {
+        try {
+            ObjectAnimator ax = ObjectAnimator.ofFloat(v, "translationX", 0f, dx);
+            ax.setDuration(duration);
+            ax.setRepeatCount(ObjectAnimator.INFINITE);
+            ax.setRepeatMode(ObjectAnimator.REVERSE);
+            ax.start();
+            ObjectAnimator ay = ObjectAnimator.ofFloat(v, "translationY", 0f, dy);
+            ay.setDuration(duration + 1800L);
+            ay.setRepeatCount(ObjectAnimator.INFINITE);
+            ay.setRepeatMode(ObjectAnimator.REVERSE);
+            ay.start();
+        } catch (Throwable ignored) {}
+    }
+
+    private void sendKeyWithHud(String key) {
+        if ("volume_up".equals(key) || "volume_down".equals(key)) {
+            volumeLevel = Math.max(0, Math.min(15, volumeLevel + ("volume_up".equals(key) ? 1 : -1)));
+            if (volumeHud != null) {
+                volumeHud.setLabel(L.t(this, "volume"));
+                volumeHud.showLevel(volumeLevel);
+                uiHandler.removeCallbacks(hideHudRunnable);
+                uiHandler.postDelayed(hideHudRunnable, 1400);
+            }
+        }
+        client.sendKey(key);
     }
 
     private View glowView(int size, int centerColor, int x, int y) {
@@ -265,12 +322,17 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Brand mark
-        TextView mark = textView("◉", 22, Color.WHITE, true);
-        mark.setGravity(Gravity.CENTER);
-        mark.setBackground(accentDrawable(14));
-        LinearLayout.LayoutParams markLp = lp(dp(44), dp(44));
-        mark.setLayoutParams(markLp);
+        // Brand mark: new PTMY Remote app icon
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.mipmap.ic_launcher);
+        mark.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        mark.setClipToOutline(true);
+        mark.setOutlineProvider(new ViewOutlineProvider() {
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(14));
+            }
+        });
+        mark.setLayoutParams(lp(dp(44), dp(44)));
         header.addView(mark);
 
         // Title + subtitle
@@ -355,7 +417,7 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
         b.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 haptic(v);
-                client.sendKey(key);
+                sendKeyWithHud(key);
             }
         });
         parent.addView(b);
@@ -370,14 +432,14 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
         item.setFocusable(true);
 
         FrameLayout circle = new FrameLayout(this);
-        GradientDrawable bg = glassDrawable(31);
+        GradientDrawable bg = glassDrawable(28);
         bg.setShape(GradientDrawable.OVAL);
         circle.setBackground(bg);
-        circle.setLayoutParams(lp(dp(62), dp(62)));
-        circle.addView(imageView(iconRes, 24, Color.WHITE));
+        circle.setLayoutParams(lp(dp(56), dp(56)));
+        circle.addView(imageView(iconRes, 22, Color.WHITE));
         item.addView(circle);
 
-        TextView label = textView(L.t(this, labelKey), 12, COL_MUTED, false);
+        TextView label = textView(L.t(this, labelKey), 11, COL_MUTED, false);
         LinearLayout.LayoutParams lLp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lLp.topMargin = dp(7);
         label.setLayoutParams(lLp);
@@ -397,7 +459,7 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
     }
 
     private LinearLayout dockButton(int iconRes, String titleKey, String subKey, final boolean primary, final Runnable action) {
-        LinearLayout b = new LinearLayout(this);
+        ShineLayout b = new ShineLayout(this);
         b.setOrientation(LinearLayout.HORIZONTAL);
         b.setGravity(Gravity.CENTER_VERTICAL);
         b.setPadding(dp(12), 0, dp(10), 0);
@@ -406,6 +468,7 @@ public class MainActivity extends Activity implements RemoteClient.Listener {
         b.setFocusable(true);
         if (primary) {
             b.setBackground(accentDrawable(24));
+            b.setShineEnabled(true);
         } else {
             b.setBackground(glassDrawable(24));
         }

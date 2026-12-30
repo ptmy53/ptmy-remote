@@ -372,6 +372,12 @@ public class RemoteService extends AccessibilityService {
                 try {
                     if (code == KeyEvent.KEYCODE_BACK) { performGlobalAction(GLOBAL_ACTION_BACK); return; }
                     if (code == KeyEvent.KEYCODE_HOME) { performGlobalAction(GLOBAL_ACTION_HOME); return; }
+                    if (code == KeyEvent.KEYCODE_APP_SWITCH) {
+                        sendKeyToIme(code);
+                        try { performGlobalAction(GLOBAL_ACTION_RECENTS); } catch (Throwable ignored) {}
+                        shellKeyEvent(code);
+                        return;
+                    }
                 } catch (Throwable ignored) {}
                 try {
                     android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -611,6 +617,7 @@ public class RemoteService extends AccessibilityService {
             if (s.equals("dpadCenter")) { sendKey(KeyEvent.KEYCODE_DPAD_CENTER); return; }
             if (s.equals("back")) { sendKey(KeyEvent.KEYCODE_BACK); return; }
             if (s.equals("home")) { sendKey(KeyEvent.KEYCODE_HOME); return; }
+            if (s.equals("recents") || s.equals("recent") || s.equals("app_switch")) { sendKey(KeyEvent.KEYCODE_APP_SWITCH); return; }
             if (s.equals("pressMenu") || s.equals("menu")) { sendKey(KeyEvent.KEYCODE_MENU); return; }
             if (s.equals("volumeUp")) { sendKey(KeyEvent.KEYCODE_VOLUME_UP); return; }
             if (s.equals("volumeDown")) { sendKey(KeyEvent.KEYCODE_VOLUME_DOWN); return; }
@@ -749,6 +756,7 @@ public class RemoteService extends AccessibilityService {
         if (k.equals("back")) return KeyEvent.KEYCODE_BACK;
         if (k.equals("menu")) return KeyEvent.KEYCODE_MENU;
         if (k.equals("home")) return KeyEvent.KEYCODE_HOME;
+        if (k.equals("recents") || k.equals("recent") || k.equals("app_switch")) return KeyEvent.KEYCODE_APP_SWITCH;
         if (k.equals("ok") || k.equals("dpad_center")) return KeyEvent.KEYCODE_DPAD_CENTER;
         if (k.equals("up")) return KeyEvent.KEYCODE_DPAD_UP;
         if (k.equals("down")) return KeyEvent.KEYCODE_DPAD_DOWN;

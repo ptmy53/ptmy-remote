@@ -7,7 +7,7 @@
 - **Paket adı (Android alıcı):** `com.ptmy.remote`
 - **Paket adı (Android kumanda):** `com.ptmy.remote.control`
 - **Bundle ID (iOS kumanda):** `com.ptmy.remote`
-- **Sürüm:** 1.9 (dosya adları: `PtmyRemote-v7a-release-v1.9.apk`, `PtmyRemote-v8a-release-v1.9.apk`, `PTMYRemote-remote-v1.9.ipa`, `PtmyRemoteReceiver-v7a-release-v1.9.apk`, `PtmyRemoteReceiver-v8a-release-v1.9.apk`)
+- **Sürüm:** 2.0 (dosya adları: `PtmyRemote-v7a-release-v2.0.apk`, `PtmyRemote-v8a-release-v2.0.apk`, `PTMYRemote-remote-v2.0.ipa`, `PtmyRemoteReceiver-v7a-release-v2.0.apk`, `PtmyRemoteReceiver-v8a-release-v2.0.apk`)
 - **Kategori:** Yardımcı Programlar (Utilities)
 - **Desteklenen diller:** Türkçe, İngilizce, Almanca, İspanyolca, Çince, Hintçe, Rusça
 - **Tema rengi / ikon:** mavi‑yeşil (blue → teal → emerald), D‑pad halkası
@@ -23,7 +23,7 @@
   PTMY Remote, iPhone'unuzu aynı Wi‑Fi ağındaki Android TV / box cihazınız için tam bir kumandaya
   dönüştürür.
 
-  • Yön tuşları (D‑pad), OK, Geri, Ana Ekran ve Menü
+  • Yön tuşları (D‑pad), OK, Geri, Ana Ekran, Son Uygulamalar ve Menü
   • Ses +, Ses − ve Sessiz
   • Telefon klavyenizle metin gönderme, Kopyala‑Yapıştır, Sil ve Enter
   • Touchpad: sürükleyerek fare imlecini hareket ettirin, tek dokunuşla tıklayın
@@ -101,7 +101,7 @@ Mağaza görselleri: `docs/screenshots/` (main.png, text.png, touchpad.png, sett
 - [x] Modern arayüz (koyu tema, Liquid Glass uyumlu, iOS 15+ fallback)
 - [x] 7 dil (tr, en, de, es, zh, hi, ru) — uygulama içi dil seçici
 - [x] Alıcı sadece APK; kumanda APK (v7a/v8a) + IPA
-- [x] Sürüm numaralı dosya adları (`...-release-v1.9`, `...-v1.9.ipa`)
+- [x] Sürüm numaralı dosya adları (`...-release-v2.0`, `...-v2.0.ipa`)
 - [x] Gizlilik politikası ve veri toplamama beyanı
 - [x] Ekran görüntüleri (`docs/screenshots/`) ve Türkçe açıklama (`release-notes.md`)
 - [ ] Apple Developer hesabıyla imzalı IPA/arşiv

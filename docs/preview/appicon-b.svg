@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A2260"/>
+      <stop offset="0.52" stop-color="#0D5E7C"/>
+      <stop offset="1" stop-color="#0D9488"/>
+    </linearGradient>
+    <radialGradient id="gB1" cx="0.18" cy="0.12" r="0.65">
+      <stop offset="0" stop-color="#7DD3FC" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7DD3FC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gB2" cx="0.88" cy="0.9" r="0.6">
+      <stop offset="0" stop-color="#6EE7B7" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#6EE7B7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D5F5EE"/>
+    </linearGradient>
+    <linearGradient id="okB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A5F3FC"/>
+      <stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+    <filter id="blurB" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <clipPath id="clipOkB"><circle cx="512" cy="512" r="122"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bgB)"/>
+  <rect width="1024" height="1024" fill="url(#gB1)"/>
+  <rect width="1024" height="1024" fill="url(#gB2)"/>
+  <rect x="12" y="12" width="1000" height="1000" rx="236" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="16"/>
+
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#082032" stroke-opacity="0.35" stroke-width="56"/>
+  <path d="M 771.8 362.0 A 300 300 0 0 1 771.8 662.0" fill="none" stroke="url(#ringB)" stroke-width="48" stroke-linecap="round"/>
+    <path d="M 662.0 771.8 A 300 300 0 0 1 362.0 771.8" fill="none" stroke="url(#ringB)" stroke-width="48" stroke-linecap="round"/>
+    <path d="M 252.2 662.0 A 300 300 0 0 1 252.2 362.0" fill="none" stroke="url(#ringB)" stroke-width="48" stroke-linecap="round"/>
+    <path d="M 362.0 252.2 A 300 300 0 0 1 662.0 252.2" fill="none" stroke="url(#ringB)" stroke-width="48" stroke-linecap="round"/>
+  <g transform="rotate(0 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/></g>
+    <g transform="rotate(90 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/></g>
+    <g transform="rotate(180 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/></g>
+    <g transform="rotate(270 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/></g>
+
+  <circle cx="512" cy="512" r="140" fill="#042F2E" opacity="0.55" filter="url(#blurB)"/>
+  <circle cx="512" cy="512" r="122" fill="url(#okB)"/>
+  <circle cx="512" cy="512" r="122" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="6"/>
+</svg>

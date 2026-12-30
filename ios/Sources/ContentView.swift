@@ -103,6 +103,10 @@ struct ContentView: View {
     @State private var dragMoved = false
     @State private var pulseScale: CGFloat = 0.6
     @State private var pulseOpacity: Double = 0.0
+    @State private var volumeLevel: Int = 7
+    @State private var showVolumeHud: Bool = false
+    @State private var volumePop: CGFloat = 1.0
+    @State private var hudHideWork: DispatchWorkItem? = nil
 
     private func T(_ key: String) -> String {
         L10n.t(key, lang)
@@ -123,17 +127,24 @@ struct ContentView: View {
     }
 
     private var mainCanvas: some View {
-        VStack(spacing: 0) {
-            topBar
-            Spacer(minLength: 0)
-            DPadView(size: 326, onKey: { key in sendKey(key) })
-            Spacer(minLength: 0)
-            volumeRocker
-            Spacer(minLength: 0)
-            quickActions
-            Spacer(minLength: 0)
-            bottomDock
-            footer
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: 0)
+                DPadView(size: 326, onKey: { key in sendKey(key) })
+                Spacer(minLength: 0)
+                volumeRocker
+                Spacer(minLength: 0)
+                quickActions
+                Spacer(minLength: 0)
+                bottomDock
+                footer
+            }
+            if showVolumeHud {
+                volumeHudView
+                    .padding(.top, 62)
+                    .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .top)))
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 10)
@@ -141,19 +152,69 @@ struct ContentView: View {
         .frame(width: 390, height: 844)
     }
 
+    private var filledVolumeSegments: Int {
+        return Int((Double(volumeLevel) / 15.0 * 12.0).rounded())
+    }
+
+    private var volumeHudView: some View {
+        HStack(spacing: 10) {
+            Image(systemName: volumeLevel == 0 ? "speaker.slash" : "speaker.wave.2")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(T("volume").uppercased())
+                    .font(.system(size: 9, weight: .bold))
+                    .kerning(1.0)
+                    .foregroundColor(PTMYTheme.muted)
+                    .lineLimit(1)
+                Text("\(volumeLevel)")
+                    .font(.system(size: 22, weight: .heavy, design: .rounded))
+                    .foregroundColor(.white)
+                    .scaleEffect(volumePop, anchor: .leading)
+                    .frame(minWidth: 26, alignment: .leading)
+            }
+            HStack(spacing: 2.5) {
+                ForEach(0..<12, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(index < filledVolumeSegments ? AnyShapeStyle(PTMYTheme.accentGradient) : AnyShapeStyle(Color.white.opacity(0.14)))
+                        .frame(width: 5, height: 8)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 58)
+        .glassCard(29)
+    }
+
+    private func adjustVolume(_ delta: Int) {
+        volumeLevel = max(0, min(15, volumeLevel + delta))
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
+            showVolumeHud = true
+            volumePop = 1.2
+        }
+        withAnimation(.easeOut(duration: 0.22).delay(0.09)) {
+            volumePop = 1.0
+        }
+        hudHideWork?.cancel()
+        let work = DispatchWorkItem {
+            withAnimation(.easeOut(duration: 0.22)) {
+                showVolumeHud = false
+            }
+        }
+        hudHideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4, execute: work)
+    }
+
     // MARK: Top bar
 
     private var topBar: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(PTMYTheme.accentGradient)
-                    .frame(width: 44, height: 44)
-                    .shadow(color: PTMYTheme.teal.opacity(0.55), radius: 10, x: 0, y: 5)
-                Image(systemName: "circle.grid.cross.fill")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(.white)
-            }
+            Image("BrandMark")
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .shadow(color: PTMYTheme.teal.opacity(0.45), radius: 10, x: 0, y: 5)
             VStack(alignment: .leading, spacing: 1) {
                 Text("PTMY Remote")
                     .font(.system(size: 21, weight: .bold, design: .rounded))
@@ -205,11 +266,11 @@ struct ContentView: View {
 
     private var volumeRocker: some View {
         HStack(spacing: 0) {
-            rockerButton("speaker.minus.fill", key: "volume_down")
+            rockerButton("speaker.minus", key: "volume_down")
             rockerDivider
-            rockerButton("speaker.slash.fill", key: "mute")
+            rockerButton("speaker.slash", key: "mute")
             rockerDivider
-            rockerButton("speaker.plus.fill", key: "volume_up")
+            rockerButton("speaker.plus", key: "volume_up")
         }
         .frame(width: 272, height: 58)
         .glassCard(29)
@@ -224,6 +285,11 @@ struct ContentView: View {
     private func rockerButton(_ icon: String, key: String) -> some View {
         Button(action: {
             Haptics.soft()
+            if key == "volume_up" {
+                adjustVolume(1)
+            } else if key == "volume_down" {
+                adjustVolume(-1)
+            }
             sendKey(key)
         }) {
             Image(systemName: icon)
@@ -238,12 +304,15 @@ struct ContentView: View {
     // MARK: Quick actions
 
     private var quickActions: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 8) {
             quickAction("arrow.uturn.backward", T("back")) {
                 sendKey("back")
             }
-            quickAction("house.fill", T("home")) {
+            quickAction("house", T("home")) {
                 sendKey("home")
+            }
+            quickAction("square.stack", T("recents")) {
+                sendKey("recents")
             }
             quickAction("line.3.horizontal", T("menu")) {
                 hideKeyboard()
@@ -257,17 +326,17 @@ struct ContentView: View {
             Haptics.tap()
             action()
         }) {
-            VStack(spacing: 8) {
+            VStack(spacing: 7) {
                 Image(systemName: icon)
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: 21, weight: .regular))
                     .foregroundColor(.white)
-                    .frame(width: 62, height: 62)
+                    .frame(width: 56, height: 56)
                     .glassCircle()
                 Text(label)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundColor(PTMYTheme.muted)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.65)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -279,11 +348,11 @@ struct ContentView: View {
 
     private var bottomDock: some View {
         HStack(spacing: 14) {
-            dockButton(icon: "keyboard.fill", title: T("text"), subtitle: T("text_sub"), primary: true) {
+            dockButton(icon: "keyboard", title: T("text"), subtitle: T("text_sub"), primary: true) {
                 hideKeyboard()
                 showText = true
             }
-            dockButton(icon: "hand.draw.fill", title: T("touchpad"), subtitle: T("touchpad_sub"), primary: false) {
+            dockButton(icon: "hand.draw", title: T("touchpad"), subtitle: T("touchpad_sub"), primary: false) {
                 hideKeyboard()
                 showPad = true
             }
@@ -297,7 +366,7 @@ struct ContentView: View {
         }) {
             HStack(spacing: 11) {
                 Image(systemName: icon)
-                    .font(.system(size: 19, weight: .bold))
+                    .font(.system(size: 20, weight: .regular))
                     .foregroundColor(.white)
                     .frame(width: 42, height: 42)
                     .background(Circle().fill(Color.white.opacity(0.16)))
@@ -327,6 +396,11 @@ struct ContentView: View {
                     .strokeBorder(Color.white.opacity(primary ? 0.22 : 0.14), lineWidth: 1)
             )
             .shadow(color: primary ? PTMYTheme.teal.opacity(0.42) : Color.black.opacity(0.28), radius: 14, x: 0, y: 8)
+            .overlay {
+                if primary {
+                    ShineOverlay(cornerRadius: 24)
+                }
+            }
             .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(PressButtonStyle(scale: 0.95))
@@ -550,7 +624,7 @@ struct ContentView: View {
             sectionLabel(T("info"))
             infoRow("wifi", T("info_wifi"))
             infoRow("accessibility", T("info_accessibility"))
-            infoRow("lock.shield.fill", T("info_local"))
+            infoRow("lock.shield", T("info_local"))
             Text(appVersionText)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(PTMYTheme.muted)
@@ -614,15 +688,15 @@ struct ContentView: View {
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
 
                         HStack(spacing: 12) {
-                            sheetButton(icon: "paperplane.fill", title: T("send"), primary: true) {
+                            sheetButton(icon: "paperplane", title: T("send"), primary: true) {
                                 sendText()
                             }
-                            sheetButton(icon: "doc.on.clipboard.fill", title: T("paste_send"), primary: false) {
+                            sheetButton(icon: "doc.on.clipboard", title: T("paste_send"), primary: false) {
                                 pasteAndSend()
                             }
                         }
                         HStack(spacing: 12) {
-                            sheetButton(icon: "delete.left.fill", title: T("delete"), primary: false) {
+                            sheetButton(icon: "delete.left", title: T("delete"), primary: false) {
                                 sendKey("backspace")
                             }
                             sheetButton(icon: "return", title: T("enter"), primary: false) {
@@ -915,6 +989,7 @@ struct ContentView: View {
 struct DPadView: View {
     let size: CGFloat
     let onKey: (String) -> Void
+    @State private var pressedKey: String? = nil
 
     var body: some View {
         let arrow = size * 0.235
@@ -953,16 +1028,27 @@ struct DPadView: View {
     private func arrowButton(_ icon: String, key: String, buttonSize: CGFloat) -> some View {
         Button(action: {
             Haptics.tap()
+            pressedKey = key
             onKey(key)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                if pressedKey == key {
+                    pressedKey = nil
+                }
+            }
         }) {
             Image(systemName: icon)
-                .font(.system(size: buttonSize * 0.40, weight: .bold))
+                .font(.system(size: buttonSize * 0.40, weight: .semibold))
                 .foregroundColor(.white)
                 .frame(width: buttonSize, height: buttonSize)
                 .contentShape(Circle())
         }
         .buttonStyle(PressButtonStyle())
         .glassCircle()
+        .overlay(
+            Circle()
+                .stroke(PTMYTheme.cyan.opacity(pressedKey == key ? 0.9 : 0), lineWidth: 2)
+                .animation(.easeOut(duration: 0.14), value: pressedKey)
+        )
     }
 
     private func okButton(buttonSize: CGFloat) -> some View {

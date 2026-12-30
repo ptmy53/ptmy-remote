@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F172A"/>
+      <stop offset="0.55" stop-color="#0A101E"/>
+      <stop offset="1" stop-color="#06090F"/>
+    </linearGradient>
+    <radialGradient id="gA1" cx="0.22" cy="0.16" r="0.62">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gA2" cx="0.84" cy="0.88" r="0.58">
+      <stop offset="0" stop-color="#10B981" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#CDE0F7"/>
+    </linearGradient>
+    <linearGradient id="okA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67E8F9"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+    <radialGradient id="glossA" cx="0.35" cy="0.28" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.40"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blurA" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <clipPath id="clipOkA"><circle cx="512" cy="512" r="122"/></clipPath>
+  </defs>
+
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#22D3EE" stroke-opacity="0.12" stroke-width="110" filter="url(#blurA)"/>
+  <path d="M 771.8 362.0 A 300 300 0 0 1 771.8 662.0" fill="none" stroke="url(#ringA)" stroke-width="48" stroke-linecap="round"/>
+    <path d="M 662.0 771.8 A 300 300 0 0 1 362.0 771.8" fill="none" stroke="url(#ringA)" stroke-width="48" stroke-linecap="round"/>
+    <path d="M 252.2 662.0 A 300 300 0 0 1 252.2 362.0" fill="none" stroke="url(#ringA)" stroke-width="48" stroke-linecap="round"/>
+    <path d="M 362.0 252.2 A 300 300 0 0 1 662.0 252.2" fill="none" stroke="url(#ringA)" stroke-width="48" stroke-linecap="round"/>
+  <g transform="rotate(0 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#EAF3FF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/></g>
+    <g transform="rotate(90 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#EAF3FF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/></g>
+    <g transform="rotate(180 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#EAF3FF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/></g>
+    <g transform="rotate(270 512 512)"><path d="M 466 332.3 L 512 286.3 L 558 332.3" fill="none" stroke="#EAF3FF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/></g>
+
+  <circle cx="512" cy="512" r="140" fill="#10B981" opacity="0.55" filter="url(#blurA)"/>
+  <circle cx="512" cy="512" r="122" fill="url(#okA)"/>
+  <circle cx="512" cy="512" r="122" fill="url(#glossA)" clip-path="url(#clipOkA)"/>
+  <circle cx="512" cy="512" r="122" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="6"/>
+</svg>
