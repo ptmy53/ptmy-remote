@@ -72,3 +72,82 @@ Sabit adlar (her zaman en son sürüme işaret eder): `PtmyRemoteReceiver-v7a.ap
 - Android APK'lar debug anahtarıyla imzalanmıştır; Google Play yayını için kendi upload keystore'unuzla imzalı AAB üretin.
 - Gizlilik politikası: [PRIVACY.md](https://github.com/ptmy53/ptmy-remote/blob/main/PRIVACY.md)
 - Mağaza metinleri: [store/listing.md](https://github.com/ptmy53/ptmy-remote/blob/main/store/listing.md)
+
+---
+
+## 🇬🇧 English
+
+### PTMY Remote v2.0 — Release Notes
+
+With PTMY Remote v2.0, your iPhone or Android phone becomes a more powerful and refined remote for the Android TV / box on the same Wi-Fi network.
+
+This release enriches the interface, adds the **Recents** button and refreshes the icons with a thin line-icon set plus a new **Night Line** app icon.
+
+### Files to download
+
+#### 1) Receiver for the box (Android APK only)
+
+| File | Description |
+|---|---|
+| `PtmyRemoteReceiver-v7a-release-v2.0.apk` | Box / Android TV receiver — armeabi-v7a |
+| `PtmyRemoteReceiver-v8a-release-v2.0.apk` | Box / Android TV receiver — arm64-v8a |
+
+> The receiver is published as APK only. Install it on the box; the accessibility service and PTMY Remote keyboard are enabled from the app.
+
+#### 2) Remote app (Android APK + iOS IPA)
+
+| File | Description |
+|---|---|
+| `PtmyRemote-v7a-release-v2.0.apk` | Android remote — armeabi-v7a |
+| `PtmyRemote-v8a-release-v2.0.apk` | Android remote — arm64-v8a |
+| `PTMYRemote-remote-v2.0.ipa` | iPhone remote + text keyboard (unsigned; install with TrollStore) |
+
+Fixed names (always point to the latest release): `PtmyRemoteReceiver-v7a.apk`, `PtmyRemoteReceiver-v8a.apk`, `PtmyRemote-v7a.apk`, `PtmyRemote-v8a.apk`, `PTMYRemote-remote.ipa`.
+
+### What's new
+
+- **Recents button:** The quick-key row is now **Back · Home · Recents · Menu**. The receiver gained `recents` support (KEYCODE_APP_SWITCH / GLOBAL_ACTION_RECENTS).
+- **number-flow style volume HUD:** Pressing Volume +/− shows the level number inside a glass capsule at the top of the screen with a segmented blue-green level bar that fades out shortly after.
+- **Magic UI "shiny button":** A continuous left-to-right light shimmer on the "Metin" button.
+- **Animated aurora background:** Blue/green light blobs slowly drift in the background.
+- **D-pad press feedback:** A turquoise ring glow + soft shrink on arrow presses; haptics on every key.
+- **Thin line-icon set:** All in-app icons follow the modern line-icon language in the screenshots (Android vector drawables + iOS SF Symbols regular).
+- **New app icon:** "Night Line" — dark navy background, thin white D-pad ring, blue-green gradient OK button; updated iOS AppIcon, Android legacy/round/adaptive icon and header logo.
+- **7 languages:** Turkish, English, Deutsch, Español, 中文, हिन्दी, Русский (changeable in the app).
+- **Automatic scaling:** The interface fits all iPhone screens proportionally without horizontal overflow.
+- All features from previous versions are preserved: D-pad/OK, Back, Home, Menu, volume controls, text sending (Send / Paste+Send / Delete / Enter), touchpad, automatic Bonjour discovery, pointer that hides after 10 s.
+
+### Installation (English)
+
+#### Box (Android TV / Mi Box)
+1. Install the `PtmyRemoteReceiver-v7a` or `PtmyRemoteReceiver-v8a` APK on the box (`adb install` or a file manager).
+2. Open the app → **Open accessibility settings** → enable **PTMY Remote Receiver**.
+3. **Open keyboard settings** → enable **PTMY Remote Keyboard** and set it as the default keyboard.
+4. Note the `http://<BOX-IP>:8765/` address shown on screen. The language selector is also here.
+
+#### iPhone
+1. Install `PTMYRemote-remote-v2.0.ipa` with TrollStore.
+2. Keep the box and iPhone on the same Wi-Fi network.
+3. Open the app; it scans automatically and connects to the device it finds. If not, scan from the **Connect** button at the top right or enter the IP address manually.
+
+#### Android phone
+1. Install the matching `PtmyRemote-v7a` or `PtmyRemote-v8a` APK.
+2. Open the app; automatic discovery finds the box, or enter the IP address manually.
+3. The status button at the top right opens connection and language settings.
+
+### Screenshots
+
+| Remote | Send Text |
+|---|---|
+| ![Main screen](https://raw.githubusercontent.com/ptmy53/ptmy-remote/main/docs/screenshots/main.png) | ![Text](https://raw.githubusercontent.com/ptmy53/ptmy-remote/main/docs/screenshots/text.png) |
+
+| Touchpad | Connection & Language |
+|---|---|
+| ![Touchpad](https://raw.githubusercontent.com/ptmy53/ptmy-remote/main/docs/screenshots/touchpad.png) | ![Settings](https://raw.githubusercontent.com/ptmy53/ptmy-remote/main/docs/screenshots/settings.png) |
+
+### Notes
+
+- The iOS IPA is unsigned; install it with TrollStore. App Store publishing requires a signed archive with an Apple Developer account.
+- Android APKs are signed with the debug key; for Google Play, build an AAB signed with your own upload keystore.
+- Privacy policy: [PRIVACY.md](https://github.com/ptmy53/ptmy-remote/blob/main/PRIVACY.md)
+- Store texts: [store/listing.md](https://github.com/ptmy53/ptmy-remote/blob/main/store/listing.md)
